@@ -6,6 +6,7 @@ add_executable(${BINARY_NAME} WIN32
   "main.cpp"
   "utils.cpp"
   "win32_window.cpp"
+  "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
   "Runner.rc"
   "runner.exe.manifest"
 )
@@ -23,6 +24,7 @@ target_include_directories(${BINARY_NAME} PRIVATE
 target_link_libraries(${BINARY_NAME} PRIVATE
   flutter
   flutter_wrapper_app
+  "dwmapi.lib"
 )
 
 add_dependencies(${BINARY_NAME} flutter_assemble)
