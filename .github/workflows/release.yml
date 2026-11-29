@@ -280,8 +280,12 @@ jobs:
           mkdir -p artifacts
           rm -rf flatpak-build flatpak-repo
 
-          # Inicializar estrutura do Flatpak
-          flatpak build-init flatpak-build app.localflix.LocalFlix org.freedesktop.Sdk org.freedesktop.Platform 23.08
+          # Configurar Flathub e instalar runtime básico de execução
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive flathub org.freedesktop.Platform/x86_64/23.08
+
+          # Inicializar estrutura do Flatpak usando a plataforma como SDK
+          flatpak build-init --arch=x86_64 flatpak-build app.localflix.LocalFlix org.freedesktop.Platform org.freedesktop.Platform 23.08
 
           mkdir -p flatpak-build/files/bin
           mkdir -p flatpak-build/files/lib/localflix
