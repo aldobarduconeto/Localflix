@@ -278,6 +278,11 @@ jobs:
       - name: Criar Pacote Universal Flatpak (.flatpak)
         run: |
           mkdir -p artifacts
+          rm -rf flatpak-build flatpak-repo
+
+          # Inicializar estrutura do Flatpak
+          flatpak build-init flatpak-build app.localflix.LocalFlix org.freedesktop.Sdk org.freedesktop.Platform 23.08
+
           mkdir -p flatpak-build/files/bin
           mkdir -p flatpak-build/files/lib/localflix
           mkdir -p flatpak-build/files/share/applications
@@ -307,21 +312,19 @@ jobs:
           Categories=AudioVideo;Player;Recorder;
           EOF
 
-          # Metadados e permissões do Flatpak
-          cat << 'EOF' > flatpak-build/metadata
-          [Application]
-          name=app.localflix.LocalFlix
-          runtime=org.freedesktop.Platform/x86_64/23.08
-          sdk=org.freedesktop.Sdk/x86_64/23.08
-          command=localflix
-
-          [Context]
-          shared=network;ipc;
-          sockets=x11;wayland;pulseaudio;fallback-x11;
-          devices=all;
-          features=devel;multiarch;
-          filesystems=host;xdg-run/dconf;~/.config/dconf:ro;
-          EOF
+          # Finalizar o build do Flatpak com as permissões e metadados
+          flatpak build-finish flatpak-build \
+            --command=localflix \
+            --share=network \
+            --share=ipc \
+            --socket=x11 \
+            --socket=wayland \
+            --socket=pulseaudio \
+            --socket=fallback-x11 \
+            --device=all \
+            --filesystem=host \
+            --filesystem=xdg-run/dconf \
+            --filesystem="~/.config/dconf:ro"
 
           # Exportar repositório e gerar o pacote .flatpak autônomo
           ostree init --mode=archive-z2 --repo=flatpak-repo
