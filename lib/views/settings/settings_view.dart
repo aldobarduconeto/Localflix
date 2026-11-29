@@ -1042,7 +1042,7 @@ class _SettingsViewState extends State<SettingsView> {
                           style: TextStyle(color: Colors.white70, fontSize: 13),
                         ),
                         Text(
-                          'v${appUpdate.currentVersion}',
+                          'v${AppUpdateController.currentVersion}',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 13,

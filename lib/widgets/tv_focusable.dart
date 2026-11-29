@@ -90,11 +90,10 @@ class _TvFocusableState extends State<TvFocusable> {
   KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
     if (event is KeyDownEvent) {
       final key = event.logicalKey;
-      // Botão OK / Selecionar / Enter / Gamepad A / Numpad Enter / Dpad Center
+      // Botão OK / Selecionar / Enter / Gamepad A / Numpad Enter
       if (key == LogicalKeyboardKey.select ||
           key == LogicalKeyboardKey.enter ||
           key == LogicalKeyboardKey.numpadEnter ||
-          key == LogicalKeyboardKey.dpadCenter ||
           key == LogicalKeyboardKey.gameButtonA) {
         if (widget.onTap != null) {
           widget.onTap!();

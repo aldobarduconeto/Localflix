@@ -29,7 +29,10 @@ class AppUpdateController extends ChangeNotifier {
   double get downloadProgress => _downloadProgress;
   String? get downloadedFilePath => _downloadedFilePath;
   String? get statusMessage => _statusMessage;
+  String? get errorMessage => _statusMessage;
   bool get autoCheckOnStartup => _autoCheckOnStartup;
+  bool get autoCheckUpdates => _autoCheckOnStartup;
+  Future<void> toggleAutoCheck([bool? value]) => setAutoCheck(value ?? !_autoCheckOnStartup);
 
   AppUpdateController() {
     _loadPreferences();
@@ -56,7 +59,7 @@ class AppUpdateController extends ChangeNotifier {
   }
 
   /// Verifica no GitHub Releases se existe uma versão mais recente
-  Future<void> checkForUpdates({bool silent = false}) async {
+  Future<void> checkForUpdates({bool silent = false, bool showNotificationIfLatest = false}) async {
     if (_isChecking) return;
 
     _isChecking = true;

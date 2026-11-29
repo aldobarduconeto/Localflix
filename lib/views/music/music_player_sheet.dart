@@ -1,5 +1,5 @@
 import 'dart:ui';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide RepeatMode;
 import '../../controllers/audio_equalizer_controller.dart';
 import '../../controllers/audio_player_controller_service.dart';
 import '../../controllers/lyrics_controller.dart';

@@ -437,9 +437,11 @@ class VideoPlayerControllerService extends ChangeNotifier {
   }
 
   Future<void> seekTo(Duration position) async {
+    final maxDur = _playbackState.duration;
+    final clamped = position < Duration.zero ? Duration.zero : (position > maxDur ? maxDur : position);
     if (_isSimulatedMode) {
       _playbackState = _playbackState.copyWith(
-        position: position.clamp(Duration.zero, _playbackState.duration),
+        position: clamped,
       );
       _saveCurrentProgress();
       notifyListeners();

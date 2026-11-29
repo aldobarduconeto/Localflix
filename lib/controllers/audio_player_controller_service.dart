@@ -34,6 +34,7 @@ class AudioPlayerControllerService extends ChangeNotifier {
   List<SongModel> get queue => List.unmodifiable(_queue);
   int get currentIndex => _currentIndex;
   SongModel? get currentSong => (_currentIndex >= 0 && _currentIndex < _queue.length) ? _queue[_currentIndex] : null;
+  SongModel? get currentTrack => currentSong;
   PlaybackStateModel get playbackState => _playbackState;
   bool get hasCurrentSong => currentSong != null;
 
@@ -213,13 +214,24 @@ class AudioPlayerControllerService extends ChangeNotifier {
   }
 
   Future<void> seekTo(Duration position) async {
-    final clamped = position.clamp(Duration.zero, _playbackState.duration);
+    final maxDur = _playbackState.duration;
+    final clamped = position < Duration.zero ? Duration.zero : (position > maxDur ? maxDur : position);
     if (_isSimulatedMode) {
       _playbackState = _playbackState.copyWith(position: clamped);
       notifyListeners();
       return;
     }
     await _audioPlayer.seek(clamped);
+  }
+
+  Future<void> skipForward([dynamic step = 10]) async {
+    final Duration d = step is Duration ? step : Duration(seconds: (step as num).toInt());
+    await seekTo(_playbackState.position + d);
+  }
+
+  Future<void> skipBackward([dynamic step = 10]) async {
+    final Duration d = step is Duration ? step : Duration(seconds: (step as num).toInt());
+    await seekTo(_playbackState.position - d);
   }
 
   Future<void> next() async {

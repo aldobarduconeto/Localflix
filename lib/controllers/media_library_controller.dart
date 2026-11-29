@@ -25,6 +25,7 @@ class MediaLibraryController extends ChangeNotifier {
 
   List<MovieModel> get movies => List.unmodifiable(_movies);
   List<SeriesModel> get seriesList => List.unmodifiable(_seriesList);
+  List<SeriesModel> get series => seriesList;
   List<SongModel> get songs => List.unmodifiable(_songs);
   List<PlaylistModel> get playlists => List.unmodifiable(_playlists);
   bool get isLoading => _isLoading;
