@@ -547,6 +547,8 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
 
   Widget _buildTopBar(BuildContext context, VideoPlayerControllerService service) {
     final resolution = service.currentResolution;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isCompact = screenWidth < 660;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -620,187 +622,385 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
           ),
           const SizedBox(width: 8),
 
-          // GPU Acceleration Badge
-          if (service.gpuAcceleration)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
-              decoration: BoxDecoration(
-                color: Colors.greenAccent.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.greenAccent.withValues(alpha: 0.5)),
-              ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.memory_rounded, size: 14, color: Colors.greenAccent),
-                  SizedBox(width: 3),
-                  Text(
-                    'GPU',
-                    style: TextStyle(color: Colors.greenAccent, fontSize: 10, fontWeight: FontWeight.bold),
-                  ),
-                ],
-              ),
-            ),
-          const SizedBox(width: 6),
-
-          // MODERN RESOLUTION SELECTOR BUTTON PILL
-          GestureDetector(
-            onTap: () {
-              showModalBottomSheet(
-                context: context,
-                backgroundColor: Colors.transparent,
-                isScrollControlled: true,
-                builder: (ctx) => VideoQualitySheet(videoController: service),
-              );
-            },
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: service.isStreaming ? AppTheme.accentCyan.withValues(alpha: 0.5) : Colors.white24,
-                  width: 1,
+          // Action tools: Responsive
+          if (!isCompact) ...[
+            // GPU Acceleration Badge
+            if (service.gpuAcceleration)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+                decoration: BoxDecoration(
+                  color: Colors.greenAccent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.greenAccent.withValues(alpha: 0.5)),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.memory_rounded, size: 14, color: Colors.greenAccent),
+                    SizedBox(width: 3),
+                    Text(
+                      'GPU',
+                      style: TextStyle(color: Colors.greenAccent, fontSize: 10, fontWeight: FontWeight.bold),
+                    ),
+                  ],
                 ),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.hd_rounded,
-                    size: 16,
-                    color: service.isStreaming ? AppTheme.accentCyan : Colors.white70,
+            const SizedBox(width: 6),
+
+            // MODERN RESOLUTION SELECTOR BUTTON PILL
+            GestureDetector(
+              onTap: () {
+                showModalBottomSheet(
+                  context: context,
+                  backgroundColor: Colors.transparent,
+                  isScrollControlled: true,
+                  builder: (ctx) => VideoQualitySheet(videoController: service),
+                );
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: service.isStreaming ? AppTheme.accentCyan.withValues(alpha: 0.5) : Colors.white24,
+                    width: 1,
                   ),
-                  const SizedBox(width: 4),
-                  Text(
-                    resolution.shortLabel,
-                    style: TextStyle(
-                      color: service.isStreaming ? AppTheme.accentCyan : Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.hd_rounded,
+                      size: 16,
+                      color: service.isStreaming ? AppTheme.accentCyan : Colors.white70,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      resolution.shortLabel,
+                      style: TextStyle(
+                        color: service.isStreaming ? AppTheme.accentCyan : Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+
+            // Cast to Smart TV / Chromecast Button
+            _buildFrostedIconButton(
+              icon: widget.castController?.isCasting == true ? Icons.cast_connected_rounded : Icons.cast_rounded,
+              color: widget.castController?.isCasting == true ? AppTheme.accentCyan : Colors.white,
+              tooltip: 'Transmitir Tela / Cast',
+              onTap: () {
+                final castCtrl = widget.castController ?? CastController();
+                CastDeviceSheet.show(context, castCtrl, service.currentTitle);
+              },
+            ),
+
+            // Subtitles button
+            if (service.subtitleController != null)
+              _buildFrostedIconButton(
+                icon: service.subtitleController!.hasSubtitles ? Icons.subtitles : Icons.subtitles_outlined,
+                color: service.subtitleController!.hasSubtitles ? AppTheme.accentCyan : Colors.white,
+                tooltip: 'Legendas (.SRT)',
+                onTap: () {
+                  showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    backgroundColor: Colors.transparent,
+                    builder: (ctx) => SubtitlesSheet(subtitleController: service.subtitleController!),
+                  );
+                },
+              ),
+
+            // Bookmarks button
+            if (widget.bookmarkController != null)
+              _buildFrostedIconButton(
+                icon: Icons.bookmark_border_rounded,
+                color: Colors.white,
+                tooltip: 'Marcadores',
+                onTap: () {
+                  final mediaId = service.currentMovie?.id ?? service.currentEpisode?.id ?? 'video';
+                  final mediaType = service.currentMovie != null ? MediaType.movie : MediaType.series;
+                  showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    backgroundColor: Colors.transparent,
+                    builder: (ctx) => BookmarksSheet(
+                      mediaId: mediaId,
+                      mediaType: mediaType,
+                      currentPosition: service.playbackState.position,
+                      bookmarkController: widget.bookmarkController!,
+                      onSeekTo: (pos) => service.seekTo(pos),
+                    ),
+                  );
+                },
+              ),
+
+            // Sleep timer button
+            if (service.sleepTimerController != null)
+              _buildFrostedIconButton(
+                icon: Icons.bedtime_outlined,
+                color: service.sleepTimerController!.isActive ? AppTheme.accentCyan : Colors.white,
+                tooltip: 'Temporizador',
+                onTap: () {
+                  showModalBottomSheet(
+                    context: context,
+                    backgroundColor: Colors.transparent,
+                    builder: (ctx) => SleepTimerSheet(sleepTimerController: service.sleepTimerController!),
+                  );
+                },
+              ),
+
+            // Screen lock button
+            _buildFrostedIconButton(
+              icon: Icons.lock_open_rounded,
+              color: Colors.white,
+              tooltip: 'Bloquear Tela',
+              onTap: () => service.toggleScreenLock(),
+            ),
+
+            // Aspect ratio mode toggle
+            _buildFrostedIconButton(
+              icon: service.fitMode == VideoFitMode.cover ? Icons.fullscreen_exit : Icons.fullscreen,
+              color: Colors.white,
+              tooltip: 'Ajuste de Tela',
+              onTap: () => service.toggleFitMode(),
+            ),
+
+            // Playback speed selector popup
+            PopupMenuButton<double>(
+              tooltip: 'Velocidade',
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              color: const Color(0xFF1C1C26),
+              icon: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.white24),
+                ),
+                child: Text(
+                  '${service.playbackState.playbackSpeed}x',
+                  style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                ),
+              ),
+              onSelected: (speed) => service.setPlaybackSpeed(speed),
+              itemBuilder: (ctx) => [
+                for (final speed in [0.5, 0.75, 1.0, 1.25, 1.5, 2.0])
+                  PopupMenuItem(
+                    value: speed,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('${speed}x', style: const TextStyle(color: Colors.white)),
+                        if (service.playbackState.playbackSpeed == speed)
+                          const Icon(Icons.check, color: AppTheme.accentCyan, size: 16),
+                      ],
                     ),
                   ),
-                ],
-              ),
+              ],
             ),
-          ),
-          const SizedBox(width: 6),
-
-          // Cast to Smart TV / Chromecast Button
-          _buildFrostedIconButton(
-            icon: widget.castController?.isCasting == true ? Icons.cast_connected_rounded : Icons.cast_rounded,
-            color: widget.castController?.isCasting == true ? AppTheme.accentCyan : Colors.white,
-            tooltip: 'Transmitir Tela / Cast',
-            onTap: () {
-              final castCtrl = widget.castController ?? CastController();
-              CastDeviceSheet.show(context, castCtrl, service.currentTitle);
-            },
-          ),
-
-          // Subtitles button
-          if (service.subtitleController != null)
-            _buildFrostedIconButton(
-              icon: service.subtitleController!.hasSubtitles ? Icons.subtitles : Icons.subtitles_outlined,
-              color: service.subtitleController!.hasSubtitles ? AppTheme.accentCyan : Colors.white,
-              tooltip: 'Legendas (.SRT)',
+          ] else ...[
+            // Compact mobile top bar: Resolution, Subtitles, Lock, and Overflow Menu (never overflows)
+            GestureDetector(
               onTap: () {
                 showModalBottomSheet(
                   context: context,
-                  isScrollControlled: true,
                   backgroundColor: Colors.transparent,
-                  builder: (ctx) => SubtitlesSheet(subtitleController: service.subtitleController!),
+                  isScrollControlled: true,
+                  builder: (ctx) => VideoQualitySheet(videoController: service),
                 );
               },
-            ),
-
-          // Bookmarks button
-          if (widget.bookmarkController != null)
-            _buildFrostedIconButton(
-              icon: Icons.bookmark_border_rounded,
-              color: Colors.white,
-              tooltip: 'Marcadores',
-              onTap: () {
-                final mediaId = service.currentMovie?.id ?? service.currentEpisode?.id ?? 'video';
-                final mediaType = service.currentMovie != null ? MediaType.movie : MediaType.series;
-                showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  backgroundColor: Colors.transparent,
-                  builder: (ctx) => BookmarksSheet(
-                    mediaId: mediaId,
-                    mediaType: mediaType,
-                    currentPosition: service.playbackState.position,
-                    bookmarkController: widget.bookmarkController!,
-                    onSeekTo: (pos) => service.seekTo(pos),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: service.isStreaming ? AppTheme.accentCyan.withValues(alpha: 0.5) : Colors.white24,
+                    width: 1,
                   ),
-                );
-              },
+                ),
+                child: Text(
+                  resolution.shortLabel,
+                  style: TextStyle(
+                    color: service.isStreaming ? AppTheme.accentCyan : Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
             ),
+            const SizedBox(width: 4),
 
-          // Sleep timer button
-          if (service.sleepTimerController != null)
+            if (service.subtitleController != null)
+              _buildFrostedIconButton(
+                icon: service.subtitleController!.hasSubtitles ? Icons.subtitles : Icons.subtitles_outlined,
+                color: service.subtitleController!.hasSubtitles ? AppTheme.accentCyan : Colors.white,
+                tooltip: 'Legendas (.SRT)',
+                onTap: () {
+                  showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    backgroundColor: Colors.transparent,
+                    builder: (ctx) => SubtitlesSheet(subtitleController: service.subtitleController!),
+                  );
+                },
+              ),
+
             _buildFrostedIconButton(
-              icon: Icons.bedtime_outlined,
-              color: service.sleepTimerController!.isActive ? AppTheme.accentCyan : Colors.white,
-              tooltip: 'Temporizador',
-              onTap: () {
-                showModalBottomSheet(
-                  context: context,
-                  backgroundColor: Colors.transparent,
-                  builder: (ctx) => SleepTimerSheet(sleepTimerController: service.sleepTimerController!),
-                );
+              icon: Icons.lock_open_rounded,
+              color: Colors.white,
+              tooltip: 'Bloquear Tela',
+              onTap: () => service.toggleScreenLock(),
+            ),
+
+            PopupMenuButton<String>(
+              tooltip: 'Mais Opções',
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              color: const Color(0xFF1C1C26),
+              icon: Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.white24),
+                ),
+                child: const Icon(Icons.more_vert_rounded, size: 18, color: Colors.white),
+              ),
+              onSelected: (val) {
+                switch (val) {
+                  case 'aspect':
+                    service.toggleFitMode();
+                    break;
+                  case 'cast':
+                    final castCtrl = widget.castController ?? CastController();
+                    CastDeviceSheet.show(context, castCtrl, service.currentTitle);
+                    break;
+                  case 'bookmarks':
+                    final mediaId = service.currentMovie?.id ?? service.currentEpisode?.id ?? 'video';
+                    final mediaType = service.currentMovie != null ? MediaType.movie : MediaType.series;
+                    showModalBottomSheet(
+                      context: context,
+                      isScrollControlled: true,
+                      backgroundColor: Colors.transparent,
+                      builder: (ctx) => BookmarksSheet(
+                        mediaId: mediaId,
+                        mediaType: mediaType,
+                        currentPosition: service.playbackState.position,
+                        bookmarkController: widget.bookmarkController!,
+                        onSeekTo: (pos) => service.seekTo(pos),
+                      ),
+                    );
+                    break;
+                  case 'timer':
+                    if (service.sleepTimerController != null) {
+                      showModalBottomSheet(
+                        context: context,
+                        backgroundColor: Colors.transparent,
+                        builder: (ctx) => SleepTimerSheet(sleepTimerController: service.sleepTimerController!),
+                      );
+                    }
+                    break;
+                  case 'speed_05':
+                    service.setPlaybackSpeed(0.5);
+                    break;
+                  case 'speed_10':
+                    service.setPlaybackSpeed(1.0);
+                    break;
+                  case 'speed_125':
+                    service.setPlaybackSpeed(1.25);
+                    break;
+                  case 'speed_15':
+                    service.setPlaybackSpeed(1.5);
+                    break;
+                  case 'speed_20':
+                    service.setPlaybackSpeed(2.0);
+                    break;
+                }
               },
-            ),
-
-          // Screen lock button
-          _buildFrostedIconButton(
-            icon: Icons.lock_open_rounded,
-            color: Colors.white,
-            tooltip: 'Bloquear Tela',
-            onTap: () => service.toggleScreenLock(),
-          ),
-
-          // Aspect ratio mode toggle
-          _buildFrostedIconButton(
-            icon: service.fitMode == VideoFitMode.cover ? Icons.fullscreen_exit : Icons.fullscreen,
-            color: Colors.white,
-            tooltip: 'Ajuste de Tela',
-            onTap: () => service.toggleFitMode(),
-          ),
-
-          // Playback speed selector popup
-          PopupMenuButton<double>(
-            tooltip: 'Velocidade',
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            color: const Color(0xFF1C1C26),
-            icon: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.white24),
-              ),
-              child: Text(
-                '${service.playbackState.playbackSpeed}x',
-                style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
-              ),
-            ),
-            onSelected: (speed) => service.setPlaybackSpeed(speed),
-            itemBuilder: (ctx) => [
-              for (final speed in [0.5, 0.75, 1.0, 1.25, 1.5, 2.0])
+              itemBuilder: (ctx) => [
                 PopupMenuItem(
-                  value: speed,
+                  value: 'aspect',
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('${speed}x', style: const TextStyle(color: Colors.white)),
-                      if (service.playbackState.playbackSpeed == speed)
-                        const Icon(Icons.check, color: AppTheme.accentCyan, size: 16),
+                      Icon(
+                        service.fitMode == VideoFitMode.cover ? Icons.fullscreen_exit : Icons.fullscreen,
+                        size: 18,
+                        color: AppTheme.accentCyan,
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        service.fitMode == VideoFitMode.cover ? 'Ajuste: Preencher' : 'Ajuste: Ajustar',
+                        style: const TextStyle(color: Colors.white, fontSize: 13),
+                      ),
                     ],
                   ),
                 ),
-            ],
-          ),
+                const PopupMenuItem(
+                  value: 'cast',
+                  child: Row(
+                    children: [
+                      Icon(Icons.cast_rounded, size: 18, color: AppTheme.accentCyan),
+                      SizedBox(width: 10),
+                      Text('Transmitir / Cast', style: TextStyle(color: Colors.white, fontSize: 13)),
+                    ],
+                  ),
+                ),
+                if (widget.bookmarkController != null)
+                  const PopupMenuItem(
+                    value: 'bookmarks',
+                    child: Row(
+                      children: [
+                        Icon(Icons.bookmark_border_rounded, size: 18, color: AppTheme.accentCyan),
+                        SizedBox(width: 10),
+                        Text('Marcadores', style: TextStyle(color: Colors.white, fontSize: 13)),
+                      ],
+                    ),
+                  ),
+                if (service.sleepTimerController != null)
+                  const PopupMenuItem(
+                    value: 'timer',
+                    child: Row(
+                      children: [
+                        Icon(Icons.bedtime_outlined, size: 18, color: AppTheme.accentCyan),
+                        SizedBox(width: 10),
+                        Text('Temporizador', style: TextStyle(color: Colors.white, fontSize: 13)),
+                      ],
+                    ),
+                  ),
+                const PopupMenuDivider(height: 1),
+                PopupMenuItem(
+                  enabled: false,
+                  child: Text(
+                    'Velocidade Atual: ${service.playbackState.playbackSpeed}x',
+                    style: const TextStyle(color: Colors.white54, fontSize: 11, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: 'speed_10',
+                  child: Text('Velocidade Normal (1.0x)', style: TextStyle(color: Colors.white, fontSize: 12.5)),
+                ),
+                const PopupMenuItem(
+                  value: 'speed_125',
+                  child: Text('Velocidade 1.25x', style: TextStyle(color: Colors.white, fontSize: 12.5)),
+                ),
+                const PopupMenuItem(
+                  value: 'speed_15',
+                  child: Text('Velocidade 1.5x', style: TextStyle(color: Colors.white, fontSize: 12.5)),
+                ),
+                const PopupMenuItem(
+                  value: 'speed_20',
+                  child: Text('Velocidade 2.0x', style: TextStyle(color: Colors.white, fontSize: 12.5)),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -903,26 +1103,32 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
   Widget _buildBottomBar(BuildContext context, VideoPlayerControllerService service, PlaybackStateModel state) {
     if (service.isLive) {
       return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
           children: [
             Container(
-              width: 10,
-              height: 10,
+              width: 9,
+              height: 9,
               decoration: const BoxDecoration(
                 color: Colors.red,
                 shape: BoxShape.circle,
               ),
             ),
             const SizedBox(width: 8),
-            const Text(
-              'Transmissão Contínua Ao Vivo • Sem Login',
-              style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
+            const Expanded(
+              child: Text(
+                'Transmissão Ao Vivo • Sem Login',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600),
+              ),
             ),
-            const Spacer(),
+            const SizedBox(width: 8),
             Text(
               service.liveSubtitle ?? 'FAST TV Stream',
-              style: const TextStyle(color: Colors.white54, fontSize: 12),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Colors.white54, fontSize: 11.5),
             ),
           ],
         ),
@@ -980,26 +1186,30 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
               ],
             ),
           ),
-          // Gamepad / TV Remote quick shortcut hints
-          Container(
-            margin: const EdgeInsets.only(top: 4, bottom: 2),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.06),
-              borderRadius: BorderRadius.circular(14),
+          // Gamepad / TV Remote quick shortcut hints (only on wide screens)
+          if (MediaQuery.of(context).size.width >= 640)
+            Container(
+              margin: const EdgeInsets.only(top: 4, bottom: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.sports_esports_rounded, color: AppTheme.accentCyan, size: 14),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      '[A] Selecionar  •  [B] Voltar  •  [X] Play/Pause  •  [L1/R1] ±10s  •  [Y] Qualidade  •  [↑/↓] Volume',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 10, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.sports_esports_rounded, color: AppTheme.accentCyan, size: 14),
-                const SizedBox(width: 6),
-                Text(
-                  '[A] Selecionar  •  [B] Voltar  •  [X] Play/Pause  •  [L1/R1] ±10s  •  [Y] Qualidade  •  [↑/↓] Volume',
-                  style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 10, fontWeight: FontWeight.w600),
-                ),
-              ],
-            ),
-          ),
         ],
       ),
     );

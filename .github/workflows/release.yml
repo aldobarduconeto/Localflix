@@ -233,14 +233,12 @@ jobs:
       - name: Criar Pacote RedHat/Fedora (.rpm)
         run: |
           mkdir -p artifacts
-          mkdir -p ~/rpmbuild/{BUILD/bundle,RPMS,SOURCES,SPECS,SRPMS}
-          cp -r build/linux/x64/release/bundle/* ~/rpmbuild/BUILD/bundle/
-          cp assets/icon/app_icon.png ~/rpmbuild/BUILD/localflix.png
-          cp deb-package/usr/share/applications/localflix.desktop ~/rpmbuild/BUILD/localflix.desktop
+          mkdir -p ~/rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
 
           cat << 'EOF' > ~/rpmbuild/SPECS/localflix.spec
           %define _binaries_in_noarch_packages_terminate_build 0
           %define _build_id_links none
+          %define debug_package %{nil}
           %undefine __brp_mangle_shebangs
 
           Name:           localflix
@@ -260,10 +258,11 @@ jobs:
           mkdir -p %{buildroot}/usr/share/applications
           mkdir -p %{buildroot}/usr/share/pixmaps
 
-          cp -r %{_builddir}/bundle/* %{buildroot}/usr/lib/localflix/
+          cp -r %{app_dir}/build/linux/x64/release/bundle/* %{buildroot}/usr/lib/localflix/
+          chmod +x %{buildroot}/usr/lib/localflix/localflix
           ln -s /usr/lib/localflix/localflix %{buildroot}/usr/bin/localflix
-          cp %{_builddir}/localflix.png %{buildroot}/usr/share/pixmaps/localflix.png
-          cp %{_builddir}/localflix.desktop %{buildroot}/usr/share/applications/localflix.desktop
+          cp %{app_dir}/assets/icon/app_icon.png %{buildroot}/usr/share/pixmaps/localflix.png
+          cp %{app_dir}/deb-package/usr/share/applications/localflix.desktop %{buildroot}/usr/share/applications/localflix.desktop
 
           %files
           /usr/bin/localflix
@@ -273,7 +272,7 @@ jobs:
 
           EOF
 
-          rpmbuild -bb ~/rpmbuild/SPECS/localflix.spec
+          rpmbuild -bb --define "app_dir $(pwd)" ~/rpmbuild/SPECS/localflix.spec
           cp ~/rpmbuild/RPMS/x86_64/*.rpm artifacts/LocalFlix-Linux-x86_64.rpm
 
       - name: Criar Pacote Universal Flatpak (.flatpak)
@@ -286,6 +285,7 @@ jobs:
 
           # Copiar binários e ícones
           cp -r build/linux/x64/release/bundle/* flatpak-build/files/lib/localflix/
+          chmod +x flatpak-build/files/lib/localflix/localflix
           cp assets/icon/app_icon.png flatpak-build/files/share/icons/hicolor/512x512/apps/app.localflix.LocalFlix.png
 
           # Script de execução
@@ -326,7 +326,7 @@ jobs:
           # Exportar repositório e gerar o pacote .flatpak autônomo
           ostree init --mode=archive-z2 --repo=flatpak-repo
           flatpak build-export flatpak-repo flatpak-build
-          flatpak build-bundle flatpak-repo artifacts/LocalFlix-Linux-x86_64.flatpak app.localflix.LocalFlix
+          flatpak build-bundle --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo flatpak-repo artifacts/LocalFlix-Linux-x86_64.flatpak app.localflix.LocalFlix
 
       - name: Upload Artefatos Linux (.deb, .rpm, .flatpak)
         uses: actions/upload-artifact@v4
