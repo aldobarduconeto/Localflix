@@ -33,8 +33,16 @@ class FreeStreamingView extends StatelessWidget {
             children: [
               // Provider Filter Row
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                color: const Color(0xFF161620),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                decoration: BoxDecoration(
+                  color: AppTheme.darkBackground,
+                  border: Border(
+                    bottom: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.06),
+                      width: 1,
+                    ),
+                  ),
+                ),
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
@@ -78,26 +86,48 @@ class FreeStreamingView extends StatelessWidget {
                 ),
               ),
 
-              // Type Selector (Todos / Filmes / Séries)
+              // Segmented Type Selector (Todos / Filmes / Séries)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                child: Row(
-                  children: [
-                    _buildTypeButton('Todos', selectedType == null, () => streamingController.setSelectedType(null)),
-                    const SizedBox(width: 8),
-                    _buildTypeButton('Filmes Grátis', selectedType == StreamingType.movie, () => streamingController.setSelectedType(StreamingType.movie)),
-                    const SizedBox(width: 8),
-                    _buildTypeButton('Séries Grátis', selectedType == StreamingType.series, () => streamingController.setSelectedType(StreamingType.series)),
-                  ],
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: Container(
+                  height: 42,
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: AppTheme.cardBackground,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.08),
+                      width: 1,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      _buildSegmentedTab(
+                        label: 'Todos',
+                        isSelected: selectedType == null,
+                        onTap: () => streamingController.setSelectedType(null),
+                      ),
+                      _buildSegmentedTab(
+                        label: 'Filmes Grátis',
+                        isSelected: selectedType == StreamingType.movie,
+                        onTap: () => streamingController.setSelectedType(StreamingType.movie),
+                      ),
+                      _buildSegmentedTab(
+                        label: 'Séries Grátis',
+                        isSelected: selectedType == StreamingType.series,
+                        onTap: () => streamingController.setSelectedType(StreamingType.series),
+                      ),
+                    ],
+                  ),
                 ),
               ),
 
               // Genres Selector
               SizedBox(
-                height: 40,
+                height: 44,
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                   itemCount: streamingController.genres.length,
                   itemBuilder: (ctx, index) {
                     final genre = streamingController.genres[index];
@@ -105,18 +135,31 @@ class FreeStreamingView extends StatelessWidget {
                     return Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: ChoiceChip(
-                        label: Text(genre, style: TextStyle(fontSize: 11, color: isSel ? Colors.black : Colors.white70)),
+                        label: Text(
+                          genre,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: isSel ? FontWeight.w800 : FontWeight.w500,
+                            color: isSel ? Colors.black : AppTheme.textSecondary,
+                          ),
+                        ),
                         selected: isSel,
                         selectedColor: AppTheme.accentCyan,
                         backgroundColor: AppTheme.cardBackground,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          side: BorderSide(
+                            color: isSel ? AppTheme.accentCyan : Colors.white.withValues(alpha: 0.08),
+                            width: 1,
+                          ),
+                        ),
                         onSelected: (_) => streamingController.setSelectedGenre(genre),
                       ),
                     );
                   },
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
 
               // Items Grid
               Expanded(
@@ -144,7 +187,7 @@ class FreeStreamingView extends StatelessWidget {
                                   : MediaQuery.of(context).size.width >= 600
                                       ? 4
                                       : 2,
-                          childAspectRatio: 0.72,
+                          childAspectRatio: 0.70,
                           crossAxisSpacing: 14,
                           mainAxisSpacing: 14,
                         ),
@@ -180,25 +223,36 @@ class FreeStreamingView extends StatelessWidget {
     );
   }
 
-  Widget _buildTypeButton(String label, bool isSelected, VoidCallback onTap) {
+  Widget _buildSegmentedTab({
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
           decoration: BoxDecoration(
-            color: isSelected ? AppTheme.primaryRed : AppTheme.cardBackground,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: isSelected ? AppTheme.primaryRed : Colors.white12),
+            gradient: isSelected ? AppTheme.primaryGradient : null,
+            borderRadius: BorderRadius.circular(9),
+            boxShadow: isSelected
+                ? [
+                    BoxShadow(
+                      color: AppTheme.primaryRed.withValues(alpha: 0.4),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : null,
           ),
-          child: Center(
-            child: Text(
-              label,
-              style: TextStyle(
-                color: isSelected ? Colors.white : Colors.white70,
-                fontSize: 12,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-              ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: TextStyle(
+              color: isSelected ? Colors.white : AppTheme.textMuted,
+              fontSize: 12,
+              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
             ),
           ),
         ),
@@ -214,19 +268,32 @@ class FreeStreamingView extends StatelessWidget {
   }) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         decoration: BoxDecoration(
           color: isSelected ? color.withValues(alpha: 0.2) : AppTheme.cardBackground,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: isSelected ? color : Colors.white12),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isSelected ? color : Colors.white.withValues(alpha: 0.08),
+            width: isSelected ? 1.5 : 1.0,
+          ),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: color.withValues(alpha: 0.25),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: isSelected ? Colors.white : Colors.white70,
+            color: isSelected ? Colors.white : AppTheme.textSecondary,
             fontSize: 12,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
           ),
         ),
       ),

@@ -57,7 +57,7 @@ class MoviesView extends StatelessWidget {
             itemCount: movies.length,
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: crossAxisCount,
-              childAspectRatio: 0.72,
+              childAspectRatio: 0.70,
               crossAxisSpacing: 14,
               mainAxisSpacing: 14,
             ),

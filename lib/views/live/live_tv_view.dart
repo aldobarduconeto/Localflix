@@ -29,10 +29,18 @@ class LiveTvView extends StatelessWidget {
           backgroundColor: AppTheme.darkBackground,
           body: Column(
             children: [
-              // --- PROVIDER FILTER ROW (Pluto TV, Runtime TV, Plex TV) ---
+              // --- PROVIDER FILTER ROW ---
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                color: const Color(0xFF161620),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                decoration: BoxDecoration(
+                  color: AppTheme.darkBackground,
+                  border: Border(
+                    bottom: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.06),
+                      width: 1,
+                    ),
+                  ),
+                ),
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
@@ -97,14 +105,22 @@ class LiveTvView extends StatelessWidget {
                           cat,
                           style: TextStyle(
                             fontSize: 12,
-                            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                            color: isSelected ? Colors.black : Colors.white,
+                            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
+                            color: isSelected ? Colors.white : AppTheme.textSecondary,
                           ),
                         ),
                         selected: isSelected,
-                        selectedColor: Colors.white,
+                        selectedColor: AppTheme.primaryRed,
                         backgroundColor: AppTheme.cardBackground,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                          side: BorderSide(
+                            color: isSelected
+                                ? AppTheme.primaryRed
+                                : Colors.white.withValues(alpha: 0.08),
+                            width: 1,
+                          ),
+                        ),
                         onSelected: (_) => liveController.setSelectedCategory(cat),
                       ),
                     );
@@ -112,7 +128,7 @@ class LiveTvView extends StatelessWidget {
                 ),
               ),
 
-              // --- CHANNELS LIST / GRID ---
+              // --- CHANNELS LIST ---
               Expanded(
                 child: channels.isEmpty
                     ? const Center(
@@ -138,6 +154,7 @@ class LiveTvView extends StatelessWidget {
                         itemCount: channels.length,
                         itemBuilder: (ctx, index) {
                           final ch = channels[index];
+                          final provColor = _getProviderColor(ch.provider);
                           return Padding(
                             padding: const EdgeInsets.only(bottom: 10),
                             child: TvFocusable(
@@ -154,103 +171,136 @@ class LiveTvView extends StatelessWidget {
                                   ),
                                 );
                               },
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(16),
                               child: Container(
                                 decoration: BoxDecoration(
                                   color: AppTheme.cardBackground,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: Colors.white10),
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.07),
+                                    width: 1,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.35),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
                                 ),
                                 clipBehavior: Clip.antiAlias,
                                 child: Padding(
                                   padding: const EdgeInsets.all(12),
                                   child: Row(
                                     children: [
-                                    // Channel Avatar / Logo box
-                                    Container(
-                                      width: 54,
-                                      height: 54,
-                                      decoration: BoxDecoration(
-                                        color: _getProviderColor(ch.provider).withValues(alpha: 0.15),
-                                        borderRadius: BorderRadius.circular(10),
-                                        border: Border.all(
-                                          color: _getProviderColor(ch.provider).withValues(alpha: 0.4),
-                                          width: 1.5,
-                                        ),
-                                      ),
-                                      child: Center(
-                                        child: Icon(
-                                          Icons.live_tv_rounded,
-                                          color: _getProviderColor(ch.provider),
-                                          size: 28,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-
-                                    // Channel Info
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              _buildBadge(ch.provider.displayName, _getProviderColor(ch.provider)),
-                                              const SizedBox(width: 6),
-                                              _buildLiveBadge(),
+                                      // Channel Avatar / Logo box
+                                      Container(
+                                        width: 54,
+                                        height: 54,
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            colors: [
+                                              provColor.withValues(alpha: 0.25),
+                                              provColor.withValues(alpha: 0.08),
                                             ],
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
                                           ),
-                                          const SizedBox(height: 6),
-                                          Text(
-                                            ch.name,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 15,
-                                              color: Colors.white,
-                                            ),
+                                          borderRadius: BorderRadius.circular(12),
+                                          border: Border.all(
+                                            color: provColor.withValues(alpha: 0.45),
+                                            width: 1.2,
                                           ),
-                                          const SizedBox(height: 3),
-                                          Text(
-                                            ch.currentProgram,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontSize: 12,
-                                              color: AppTheme.accentCyan,
-                                              fontWeight: FontWeight.w500,
-                                            ),
+                                        ),
+                                        child: Center(
+                                          child: Icon(
+                                            Icons.live_tv_rounded,
+                                            color: provColor,
+                                            size: 26,
                                           ),
-                                        ],
+                                        ),
                                       ),
-                                    ),
+                                      const SizedBox(width: 12),
 
-                                    // Action Play button & Favorite
-                                    IconButton(
-                                      icon: Icon(
-                                        ch.isFavorite ? Icons.star_rounded : Icons.star_border_rounded,
-                                        color: ch.isFavorite ? Colors.amber : Colors.white38,
-                                        size: 24,
+                                      // Channel Info
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                _buildBadge(ch.provider.displayName, provColor),
+                                                const SizedBox(width: 6),
+                                                _buildLiveBadge(),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 5),
+                                            Text(
+                                              ch.name,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w800,
+                                                fontSize: 14.5,
+                                                letterSpacing: 0.2,
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 3),
+                                            Row(
+                                              children: [
+                                                const Icon(Icons.play_circle_outline, size: 12, color: AppTheme.accentCyan),
+                                                const SizedBox(width: 4),
+                                                Expanded(
+                                                  child: Text(
+                                                    ch.currentProgram,
+                                                    maxLines: 1,
+                                                    overflow: TextOverflow.ellipsis,
+                                                    style: const TextStyle(
+                                                      fontSize: 12,
+                                                      color: AppTheme.textSecondary,
+                                                      fontWeight: FontWeight.w500,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                      onPressed: () => liveController.toggleFavorite(ch.id),
-                                    ),
-                                    Container(
-                                      padding: const EdgeInsets.all(8),
-                                      decoration: const BoxDecoration(
-                                        color: AppTheme.primaryRed,
-                                        shape: BoxShape.circle,
+
+                                      // Action Favorite & Play
+                                      IconButton(
+                                        icon: Icon(
+                                          ch.isFavorite ? Icons.star_rounded : Icons.star_border_rounded,
+                                          color: ch.isFavorite ? Colors.amber : Colors.white30,
+                                          size: 24,
+                                        ),
+                                        onPressed: () => liveController.toggleFavorite(ch.id),
                                       ),
-                                      child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 22),
-                                    ),
-                                  ],
+                                      Container(
+                                        padding: const EdgeInsets.all(9),
+                                        decoration: BoxDecoration(
+                                          gradient: AppTheme.primaryGradient,
+                                          shape: BoxShape.circle,
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: AppTheme.primaryRed.withValues(alpha: 0.45),
+                                              blurRadius: 8,
+                                              offset: const Offset(0, 2),
+                                            ),
+                                          ],
+                                        ),
+                                        child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 20),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        );
-                      },
-                    ),
+                          );
+                        },
+                      ),
               ),
             ],
           ),
@@ -270,28 +320,37 @@ class LiveTvView extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         decoration: BoxDecoration(
           color: isSelected ? color.withValues(alpha: 0.2) : AppTheme.cardBackground,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? color : Colors.white12,
+            color: isSelected ? color : Colors.white.withValues(alpha: 0.08),
             width: isSelected ? 1.5 : 1.0,
           ),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: color.withValues(alpha: 0.25),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 14, color: isSelected ? color : Colors.white70),
+              Icon(icon, size: 14, color: isSelected ? color : AppTheme.textSecondary),
               const SizedBox(width: 6),
             ],
             Text(
               label,
               style: TextStyle(
-                color: isSelected ? Colors.white : Colors.white70,
+                color: isSelected ? Colors.white : AppTheme.textSecondary,
                 fontSize: 12,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
               ),
             ),
           ],
@@ -302,18 +361,18 @@ class LiveTvView extends StatelessWidget {
 
   Widget _buildBadge(String label, Color color) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: color.withValues(alpha: 0.6), width: 0.8),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: color.withValues(alpha: 0.5), width: 0.8),
       ),
       child: Text(
         label,
         style: TextStyle(
           color: color,
-          fontSize: 10,
-          fontWeight: FontWeight.bold,
+          fontSize: 9.5,
+          fontWeight: FontWeight.w800,
         ),
       ),
     );
@@ -321,19 +380,34 @@ class LiveTvView extends StatelessWidget {
 
   Widget _buildLiveBadge() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
       decoration: BoxDecoration(
-        color: AppTheme.primaryRed,
-        borderRadius: BorderRadius.circular(4),
+        color: AppTheme.primaryRed.withValues(alpha: 0.2),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: Colors.redAccent.withValues(alpha: 0.6), width: 0.8),
       ),
-      child: const Row(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.circle, color: Colors.white, size: 6),
-          SizedBox(width: 3),
-          Text(
+          Container(
+            width: 5,
+            height: 5,
+            decoration: BoxDecoration(
+              color: Colors.redAccent,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.redAccent.withValues(alpha: 0.8),
+                  blurRadius: 4,
+                  spreadRadius: 1,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 4),
+          const Text(
             'AO VIVO',
-            style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
+            style: TextStyle(color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.w900, letterSpacing: 0.4),
           ),
         ],
       ),

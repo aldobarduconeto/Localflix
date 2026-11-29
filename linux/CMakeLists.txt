@@ -52,9 +52,43 @@ add_subdirectory(runner)
 include(flutter/generated_plugins.cmake)
 
 # === Installation ===
-set(BUILD_BUNDLE_DIR "$<TARGET_FILE_DIR:${BINARY_NAME}>")
+# By default, "installing" just makes a relocatable bundle in the build directory.
+set(BUILD_BUNDLE_DIR "${PROJECT_BINARY_DIR}/bundle")
+if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
+  set(CMAKE_INSTALL_PREFIX "${BUILD_BUNDLE_DIR}" CACHE PATH "..." FORCE)
+endif()
 
-# Install the executable and any requested assets.
-install(TARGETS ${BINARY_NAME} RUNTIME DESTINATION ".")
-install(DIRECTORY "${BUILD_BUNDLE_DIR}/data" DESTINATION "." OPTIONAL)
-install(DIRECTORY "${BUILD_BUNDLE_DIR}/lib" DESTINATION "." OPTIONAL)
+# Install the executable using standard CMake install rules.
+install(TARGETS ${BINARY_NAME} RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}"
+  COMPONENT Runtime)
+
+set(INSTALL_BUNDLE_DATA_DIR "${CMAKE_INSTALL_PREFIX}/data")
+set(INSTALL_BUNDLE_LIB_DIR "${CMAKE_INSTALL_PREFIX}/lib")
+
+install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+  COMPONENT Runtime)
+install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
+  COMPONENT Runtime)
+install(FILES "${FLUTTER_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+  COMPONENT Runtime)
+
+if(PLUGIN_BUNDLED_LIBRARIES)
+  install(FILES "${PLUGIN_BUNDLED_LIBRARIES}"
+    DESTINATION "${INSTALL_BUNDLE_LIB_DIR}" COMPONENT Runtime)
+endif()
+
+# Copy the native assets to provided directory.
+if(DEFINED NATIVE_ASSETS_DIR)
+  install(DIRECTORY "${NATIVE_ASSETS_DIR}"
+     DESTINATION "${INSTALL_BUNDLE_LIB_DIR}" COMPONENT Runtime)
+endif()
+
+# Fully resolve bundle for packaging.
+set(RUNNER_ICONS "${CMAKE_CURRENT_SOURCE_DIR}/runner/assets/app_icon.png")
+if(EXISTS "${RUNNER_ICONS}")
+  install(FILES "${RUNNER_ICONS}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
+    COMPONENT Runtime)
+endif()
+
+install(DIRECTORY "${PROJECT_BUILD_DIR}/flutter_assets"
+  DESTINATION "${INSTALL_BUNDLE_DATA_DIR}" COMPONENT Runtime)

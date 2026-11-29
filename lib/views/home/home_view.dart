@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 import '../../controllers/app_update_controller.dart';
 import '../../controllers/audio_equalizer_controller.dart';
@@ -132,165 +133,233 @@ class _HomeViewState extends State<HomeView> {
       },
       child: Scaffold(
         backgroundColor: AppTheme.darkBackground,
-        appBar: AppBar(
-          title: _isSearchActive
-              ? TextField(
-                  controller: _searchFieldController,
-                  autofocus: true,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: const InputDecoration(
-                    hintText: 'Pesquisar canais, filmes, séries...',
-                    hintStyle: TextStyle(color: Colors.white38),
-                    border: InputBorder.none,
-                  ),
-                  onChanged: (val) {
-                    library.setSearchQuery(val);
-                    live.setSearchQuery(val);
-                    streaming.setSearchQuery(val);
-                  },
-                )
-              : Row(
+        appBar: PreferredSize(
+          preferredSize: const Size.fromHeight(64),
+          child: Container(
+            decoration: BoxDecoration(
+              color: AppTheme.darkBackground.withValues(alpha: 0.95),
+              border: Border(
+                bottom: BorderSide(
+                  color: Colors.white.withValues(alpha: 0.06),
+                  width: 1,
+                ),
+              ),
+            ),
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppTheme.primaryRed,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: const Text(
-                        'LOCAL',
-                        style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, letterSpacing: 1),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    const Text(
-                      'FLIX',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w900,
-                        fontSize: 18,
-                        letterSpacing: 1.5,
-                        color: AppTheme.textPrimary,
-                      ),
-                    ),
-                    if (isWidescreen) ...[
-                      const SizedBox(width: 16),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: AppTheme.accentCyan.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppTheme.accentCyan.withValues(alpha: 0.4)),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.tv_rounded, size: 14, color: AppTheme.accentCyan),
-                            SizedBox(width: 6),
-                            Text(
-                              'MODO TV & GAMEPAD ATIVO',
-                              style: TextStyle(
-                                color: AppTheme.accentCyan,
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 0.5,
+                    // Brand or Active Search
+                    Expanded(
+                      child: _isSearchActive
+                          ? Container(
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: AppTheme.surfaceColor,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: AppTheme.accentCyan.withValues(alpha: 0.5),
+                                  width: 1,
+                                ),
                               ),
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.search_rounded, color: AppTheme.accentCyan, size: 20),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: TextField(
+                                      controller: _searchFieldController,
+                                      autofocus: true,
+                                      style: const TextStyle(color: Colors.white, fontSize: 14),
+                                      decoration: const InputDecoration(
+                                        hintText: 'Pesquisar filmes, séries, canais, músicas...',
+                                        hintStyle: TextStyle(color: AppTheme.textMuted, fontSize: 13),
+                                        border: InputBorder.none,
+                                        isDense: true,
+                                        contentPadding: EdgeInsets.zero,
+                                      ),
+                                      onChanged: (val) {
+                                        library.setSearchQuery(val);
+                                        live.setSearchQuery(val);
+                                        streaming.setSearchQuery(val);
+                                      },
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : Row(
+                              children: [
+                                // Modern Glowing Logo Badge
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
+                                  decoration: BoxDecoration(
+                                    gradient: AppTheme.primaryGradient,
+                                    borderRadius: BorderRadius.circular(8),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: AppTheme.primaryRed.withValues(alpha: 0.5),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  child: const Text(
+                                    'LOCAL',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 13,
+                                      letterSpacing: 1.2,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                const Text(
+                                  'FLIX',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 19,
+                                    letterSpacing: 2,
+                                    color: AppTheme.textPrimary,
+                                  ),
+                                ),
+                                if (isWidescreen) ...[
+                                  const SizedBox(width: 16),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                    decoration: BoxDecoration(
+                                      color: AppTheme.accentCyan.withValues(alpha: 0.1),
+                                      borderRadius: BorderRadius.circular(16),
+                                      border: Border.all(
+                                        color: AppTheme.accentCyan.withValues(alpha: 0.35),
+                                        width: 1,
+                                      ),
+                                    ),
+                                    child: const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.tv_rounded, size: 14, color: AppTheme.accentCyan),
+                                        SizedBox(width: 6),
+                                        Text(
+                                          'MODO TV & GAMEPAD ATIVO',
+                                          style: TextStyle(
+                                            color: AppTheme.accentCyan,
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.bold,
+                                            letterSpacing: 0.5,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
-                          ],
-                        ),
+                    ),
+
+                    // Actions with modern frosted glass pills
+                    const SizedBox(width: 8),
+                    _buildGlassActionBtn(
+                      icon: Icon(
+                        _isSearchActive ? Icons.close_rounded : Icons.search_rounded,
+                        color: _isSearchActive ? AppTheme.primaryRed : Colors.white,
+                        size: 20,
                       ),
-                    ],
+                      tooltip: _isSearchActive ? 'Fechar Busca' : 'Buscar Conteúdo',
+                      onPressed: () {
+                        setState(() {
+                          _isSearchActive = !_isSearchActive;
+                          if (!_isSearchActive) {
+                            _searchFieldController.clear();
+                            library.setSearchQuery('');
+                            live.setSearchQuery('');
+                            streaming.setSearchQuery('');
+                          }
+                        });
+                      },
+                    ),
+                    _buildGlassActionBtn(
+                      icon: const Icon(Icons.cast_rounded, color: AppTheme.textSecondary, size: 20),
+                      tooltip: 'Transmitir / Cast',
+                      onPressed: () {
+                        final cast = widget.castController ?? CastController();
+                        CastDeviceSheet.show(context, cast, 'LocalFlix Hub');
+                      },
+                    ),
+                    _buildGlassActionBtn(
+                      icon: const Icon(Icons.graphic_eq_rounded, color: AppTheme.accentCyan, size: 20),
+                      tooltip: 'Equalizador de Áudio',
+                      onPressed: () {
+                        final eq = widget.equalizerController ?? AudioEqualizerController();
+                        AudioEqualizerSheet.show(context, eq);
+                      },
+                    ),
+                    _buildGlassActionBtn(
+                      icon: const Icon(Icons.bar_chart_rounded, color: AppTheme.textSecondary, size: 20),
+                      tooltip: 'Estatísticas & Histórico',
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (ctx) => StatsHistoryView(statsController: widget.statsController),
+                          ),
+                        );
+                      },
+                    ),
+                    _buildGlassActionBtn(
+                      icon: const Icon(Icons.add_to_photos_rounded, color: AppTheme.accentCyan, size: 20),
+                      tooltip: 'Importar Mídia Local',
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (ctx) => ImportMediaView(libraryController: library),
+                          ),
+                        );
+                      },
+                    ),
+                    ListenableBuilder(
+                      listenable: widget.appUpdateController,
+                      builder: (ctx, _) {
+                        if (!widget.appUpdateController.hasUpdate) return const SizedBox.shrink();
+                        return _buildGlassActionBtn(
+                          icon: const Badge(
+                            backgroundColor: Colors.greenAccent,
+                            child: Icon(Icons.system_update_rounded, color: AppTheme.accentCyan, size: 20),
+                          ),
+                          tooltip: 'Nova Versão Disponível',
+                          onPressed: () => UpdateDialog.show(context, widget.appUpdateController),
+                        );
+                      },
+                    ),
+                    _buildGlassActionBtn(
+                      icon: const Icon(Icons.settings_outlined, color: AppTheme.textSecondary, size: 20),
+                      tooltip: 'Configurações',
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (ctx) => SettingsView(
+                              permissionsController: widget.permissionsController,
+                              libraryController: library,
+                              statsController: widget.statsController,
+                              tmdbController: widget.tmdbController,
+                              streamingController: widget.streamingController,
+                              appUpdateController: widget.appUpdateController,
+                              videoController: video,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                   ],
                 ),
-          actions: [
-            IconButton(
-              icon: Icon(_isSearchActive ? Icons.close : Icons.search, color: Colors.white),
-              onPressed: () {
-                setState(() {
-                  _isSearchActive = !_isSearchActive;
-                  if (!_isSearchActive) {
-                    _searchFieldController.clear();
-                    library.setSearchQuery('');
-                    live.setSearchQuery('');
-                    streaming.setSearchQuery('');
-                  }
-                });
-              },
+              ),
             ),
-            IconButton(
-              icon: const Icon(Icons.cast_rounded, color: Colors.white70),
-              tooltip: 'Transmitir / Cast',
-              onPressed: () {
-                final cast = widget.castController ?? CastController();
-                CastDeviceSheet.show(context, cast, 'LocalFlix Hub');
-              },
-            ),
-            IconButton(
-              icon: const Icon(Icons.graphic_eq_rounded, color: AppTheme.accentCyan),
-              tooltip: 'Equalizador de Áudio',
-              onPressed: () {
-                final eq = widget.equalizerController ?? AudioEqualizerController();
-                AudioEqualizerSheet.show(context, eq);
-              },
-            ),
-            IconButton(
-              icon: const Icon(Icons.bar_chart_rounded, color: Colors.white70),
-              tooltip: 'Estatísticas & Histórico',
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (ctx) => StatsHistoryView(statsController: widget.statsController),
-                  ),
-                );
-              },
-            ),
-            IconButton(
-              icon: const Icon(Icons.add_to_photos_rounded, color: AppTheme.accentCyan),
-              tooltip: 'Importar Mídia Local',
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (ctx) => ImportMediaView(libraryController: library),
-                  ),
-                );
-              },
-            ),
-            ListenableBuilder(
-              listenable: widget.appUpdateController,
-              builder: (ctx, _) {
-                if (!widget.appUpdateController.hasUpdate) return const SizedBox.shrink();
-                return IconButton(
-                  icon: const Badge(
-                    backgroundColor: Colors.greenAccent,
-                    child: Icon(Icons.system_update_rounded, color: AppTheme.accentCyan),
-                  ),
-                  tooltip: 'Nova Versão Disponível',
-                  onPressed: () => UpdateDialog.show(context, widget.appUpdateController),
-                );
-              },
-            ),
-            IconButton(
-              icon: const Icon(Icons.settings_outlined, color: Colors.white70),
-              tooltip: 'Configurações',
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (ctx) => SettingsView(
-                      permissionsController: widget.permissionsController,
-                      libraryController: library,
-                      statsController: widget.statsController,
-                      tmdbController: widget.tmdbController,
-                      streamingController: widget.streamingController,
-                      appUpdateController: widget.appUpdateController,
-                      videoController: video,
-                    ),
-                  ),
-                );
-              },
-            ),
-          ],
+          ),
         ),
         body: Row(
           children: [
@@ -311,36 +380,87 @@ class _HomeViewState extends State<HomeView> {
         ),
         bottomNavigationBar: isWidescreen
             ? null
-            : BottomNavigationBar(
-                currentIndex: _currentIndex,
-                onTap: (index) => setState(() => _currentIndex = index),
-                items: const [
-                  BottomNavigationBarItem(
-                    icon: Icon(Icons.home_filled),
-                    label: 'Início',
+            : ClipRRect(
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0C0E15).withValues(alpha: 0.94),
+                      border: Border(
+                        top: BorderSide(
+                          color: Colors.white.withValues(alpha: 0.08),
+                          width: 1,
+                        ),
+                      ),
+                    ),
+                    child: BottomNavigationBar(
+                      backgroundColor: Colors.transparent,
+                      elevation: 0,
+                      currentIndex: _currentIndex,
+                      onTap: (index) => setState(() => _currentIndex = index),
+                      items: const [
+                        BottomNavigationBarItem(
+                          icon: Icon(Icons.home_filled),
+                          label: 'Início',
+                        ),
+                        BottomNavigationBarItem(
+                          icon: Icon(Icons.live_tv_rounded),
+                          activeIcon: Icon(Icons.live_tv),
+                          label: 'Ao Vivo',
+                        ),
+                        BottomNavigationBarItem(
+                          icon: Icon(Icons.stream_rounded),
+                          activeIcon: Icon(Icons.stream),
+                          label: 'Streaming',
+                        ),
+                        BottomNavigationBarItem(
+                          icon: Icon(Icons.folder_copy_outlined),
+                          activeIcon: Icon(Icons.folder_copy),
+                          label: 'Locais',
+                        ),
+                        BottomNavigationBarItem(
+                          icon: Icon(Icons.music_note_outlined),
+                          activeIcon: Icon(Icons.music_note),
+                          label: 'Músicas',
+                        ),
+                      ],
+                    ),
                   ),
-                  BottomNavigationBarItem(
-                    icon: Icon(Icons.live_tv_rounded),
-                    activeIcon: Icon(Icons.live_tv),
-                    label: 'Ao Vivo',
-                  ),
-                  BottomNavigationBarItem(
-                    icon: Icon(Icons.stream_rounded),
-                    activeIcon: Icon(Icons.stream),
-                    label: 'Streaming',
-                  ),
-                  BottomNavigationBarItem(
-                    icon: Icon(Icons.folder_copy_outlined),
-                    activeIcon: Icon(Icons.folder_copy),
-                    label: 'Locais',
-                  ),
-                  BottomNavigationBarItem(
-                    icon: Icon(Icons.music_note_outlined),
-                    activeIcon: Icon(Icons.music_note),
-                    label: 'Músicas',
-                  ),
-                ],
+                ),
               ),
+      ),
+    );
+  }
+
+  Widget _buildGlassActionBtn({
+    required Widget icon,
+    required String tooltip,
+    required VoidCallback onPressed,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 6),
+      child: Tooltip(
+        message: tooltip,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onPressed,
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.08),
+                  width: 1,
+                ),
+              ),
+              child: Center(child: icon),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -355,45 +475,63 @@ class _HomeViewState extends State<HomeView> {
     ];
 
     return Container(
-      width: 100,
+      width: 104,
       decoration: BoxDecoration(
-        color: const Color(0xFF13131A),
+        color: const Color(0xFF0C0E15),
         border: Border(
-          right: BorderSide(color: Colors.white.withValues(alpha: 0.08), width: 1),
+          right: BorderSide(
+            color: Colors.white.withValues(alpha: 0.07),
+            width: 1,
+          ),
         ),
       ),
       child: Column(
         children: [
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           for (int i = 0; i < navItems.length; i++) ...[
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               child: TvFocusable(
                 onTap: () => setState(() => _currentIndex = i),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(16),
                 child: Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   decoration: BoxDecoration(
-                    color: _currentIndex == i ? AppTheme.primaryRed.withValues(alpha: 0.18) : Colors.transparent,
-                    borderRadius: BorderRadius.circular(14),
-                    border: _currentIndex == i ? Border.all(color: AppTheme.primaryRed.withValues(alpha: 0.6)) : null,
+                    gradient: _currentIndex == i
+                        ? LinearGradient(
+                            colors: [
+                              AppTheme.primaryRed.withValues(alpha: 0.25),
+                              AppTheme.primaryRed.withValues(alpha: 0.08),
+                            ],
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                          )
+                        : null,
+                    borderRadius: BorderRadius.circular(16),
+                    border: _currentIndex == i
+                        ? Border.all(
+                            color: AppTheme.primaryRed.withValues(alpha: 0.7),
+                            width: 1.2,
+                          )
+                        : Border.all(color: Colors.transparent),
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
                         navItems[i].$1,
-                        color: _currentIndex == i ? AppTheme.primaryRed : Colors.white60,
+                        color: _currentIndex == i ? AppTheme.primaryRed : AppTheme.textMuted,
                         size: 26,
                       ),
                       const SizedBox(height: 4),
                       Text(
                         navItems[i].$2,
                         style: TextStyle(
-                          color: _currentIndex == i ? Colors.white : Colors.white60,
+                          color: _currentIndex == i ? Colors.white : AppTheme.textMuted,
                           fontSize: 11,
-                          fontWeight: _currentIndex == i ? FontWeight.bold : FontWeight.normal,
+                          fontWeight: _currentIndex == i ? FontWeight.bold : FontWeight.w500,
+                          letterSpacing: 0.2,
                         ),
                       ),
                     ],
@@ -404,7 +542,7 @@ class _HomeViewState extends State<HomeView> {
           ],
           const Spacer(),
           Padding(
-            padding: const EdgeInsets.only(bottom: 16),
+            padding: const EdgeInsets.only(bottom: 20),
             child: TvFocusable(
               onTap: () {
                 Navigator.push(
@@ -422,14 +560,18 @@ class _HomeViewState extends State<HomeView> {
                   ),
                 );
               },
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(14),
               child: Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.05),
-                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.06),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.08),
+                    width: 1,
+                  ),
                 ),
-                child: const Icon(Icons.settings_outlined, color: Colors.white70, size: 22),
+                child: const Icon(Icons.settings_outlined, color: AppTheme.textSecondary, size: 22),
               ),
             ),
           ),
@@ -473,27 +615,28 @@ class _HomeViewState extends State<HomeView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Hero Banner
+                // Hero Spotlight Banner
                 if (heroItem != null)
                   _buildHeroBanner(context, heroItem, video),
 
-                const SizedBox(height: 16),
+                const SizedBox(height: 20),
 
-                // --- SEÇÃO: CANAIS AO VIVO EM DESTAQUE (Pluto TV, Runtime, Plex, Tubi TV) ---
+                // --- SEÇÃO: CANAIS AO VIVO EM DESTAQUE ---
                 _buildSectionHeader(
                   context,
-                  title: 'Canais Ao Vivo 24h (Sem Login)',
+                  title: 'Canais Ao Vivo 24h',
                   badge: 'FAST TV',
                   onSeeAll: () => setState(() => _currentIndex = 1),
                 ),
                 SizedBox(
-                  height: 130,
+                  height: 140,
                   child: ListView.builder(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     itemCount: liveChannels.length,
                     itemBuilder: (ctx, index) {
                       final ch = liveChannels[index];
+                      final provColor = _getProviderColor(ch.provider);
                       return GestureDetector(
                         onTap: () {
                           video.openLiveStream(
@@ -513,23 +656,30 @@ class _HomeViewState extends State<HomeView> {
                           );
                         },
                         child: Container(
-                          width: 200,
-                          margin: const EdgeInsets.only(right: 12),
-                          padding: const EdgeInsets.all(12),
+                          width: 220,
+                          margin: const EdgeInsets.only(right: 14),
+                          padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
                               colors: [
-                                _getProviderColor(ch.provider).withValues(alpha: 0.25),
-                                const Color(0xFF1B1B26),
+                                provColor.withValues(alpha: 0.22),
+                                const Color(0xFF141622),
                               ],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                             ),
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(16),
                             border: Border.all(
-                              color: _getProviderColor(ch.provider).withValues(alpha: 0.4),
+                              color: provColor.withValues(alpha: 0.45),
                               width: 1,
                             ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.4),
+                                blurRadius: 8,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -538,14 +688,48 @@ class _HomeViewState extends State<HomeView> {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  _buildTag(ch.provider.displayName, _getProviderColor(ch.provider)),
+                                  _buildTag(ch.provider.displayName, provColor),
+                                  // Glowing Live Indicator
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                                     decoration: BoxDecoration(
-                                      color: AppTheme.primaryRed,
-                                      borderRadius: BorderRadius.circular(4),
+                                      color: Colors.red.withValues(alpha: 0.2),
+                                      borderRadius: BorderRadius.circular(6),
+                                      border: Border.all(
+                                        color: Colors.redAccent.withValues(alpha: 0.6),
+                                        width: 0.8,
+                                      ),
                                     ),
-                                    child: const Text('AO VIVO', style: TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.bold)),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Container(
+                                          width: 6,
+                                          height: 6,
+                                          decoration: BoxDecoration(
+                                            color: Colors.redAccent,
+                                            shape: BoxShape.circle,
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: Colors.redAccent.withValues(alpha: 0.8),
+                                                blurRadius: 4,
+                                                spreadRadius: 1,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        const SizedBox(width: 5),
+                                        const Text(
+                                          'AO VIVO',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 9,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: 0.5,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ],
                               ),
@@ -553,13 +737,29 @@ class _HomeViewState extends State<HomeView> {
                                 ch.name,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 14,
+                                  letterSpacing: 0.2,
+                                ),
                               ),
-                              Text(
-                                ch.currentProgram,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(color: Colors.white70, fontSize: 11),
+                              Row(
+                                children: [
+                                  const Icon(Icons.play_circle_outline, size: 12, color: AppTheme.accentCyan),
+                                  const SizedBox(width: 5),
+                                  Expanded(
+                                    child: Text(
+                                      ch.currentProgram,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: AppTheme.textSecondary,
+                                        fontSize: 11.5,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
@@ -570,7 +770,7 @@ class _HomeViewState extends State<HomeView> {
                 ),
                 const SizedBox(height: 24),
 
-                // --- SEÇÃO: STREAMING GRÁTIS EM DESTAQUE (Filmes e Séries VOD) ---
+                // --- SEÇÃO: STREAMING GRÁTIS EM DESTAQUE ---
                 _buildSectionHeader(
                   context,
                   title: 'Streaming Grátis Sem Login',
@@ -578,7 +778,7 @@ class _HomeViewState extends State<HomeView> {
                   onSeeAll: () => setState(() => _currentIndex = 2),
                 ),
                 SizedBox(
-                  height: 200,
+                  height: 204,
                   child: ListView.builder(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -617,7 +817,7 @@ class _HomeViewState extends State<HomeView> {
                     onSeeAll: () => setState(() => _currentIndex = 3),
                   ),
                   SizedBox(
-                    height: 200,
+                    height: 204,
                     child: ListView.builder(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -659,7 +859,7 @@ class _HomeViewState extends State<HomeView> {
                     onSeeAll: () => setState(() => _currentIndex = 3),
                   ),
                   SizedBox(
-                    height: 200,
+                    height: 204,
                     child: ListView.builder(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -699,7 +899,7 @@ class _HomeViewState extends State<HomeView> {
                     onSeeAll: () => setState(() => _currentIndex = 3),
                   ),
                   SizedBox(
-                    height: 200,
+                    height: 204,
                     child: ListView.builder(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -738,7 +938,7 @@ class _HomeViewState extends State<HomeView> {
                     onSeeAll: () => setState(() => _currentIndex = 4),
                   ),
                   SizedBox(
-                    height: 180,
+                    height: 184,
                     child: ListView.builder(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -771,123 +971,298 @@ class _HomeViewState extends State<HomeView> {
     dynamic heroItem,
     VideoPlayerControllerService video,
   ) {
+    final provColor = _getProviderColor(heroItem.provider);
+    final hasPoster = heroItem.posterUrl != null && heroItem.posterUrl!.isNotEmpty;
+
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      height: 220,
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      height: 260,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        gradient: const LinearGradient(
-          colors: [Color(0xFF8B0000), Color(0xFF1B1B28)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.1),
+          width: 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.5),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
+            color: Colors.black.withValues(alpha: 0.6),
+            blurRadius: 16,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
+      clipBehavior: Clip.antiAlias,
       child: Stack(
+        fit: StackFit.expand,
         children: [
-          Positioned(
-            right: -20,
-            bottom: -20,
-            child: Icon(
-              Icons.play_circle_fill_rounded,
-              size: 200,
-              color: Colors.white.withValues(alpha: 0.08),
+          // Background ambient gradient + image
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  provColor.withValues(alpha: 0.35),
+                  const Color(0xFF151726),
+                  AppTheme.darkBackground,
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
             ),
           ),
-          if (heroItem.posterUrl != null && heroItem.posterUrl!.isNotEmpty)
+
+          // If poster exists, show stretched ambient backdrop on the right
+          if (hasPoster)
             Positioned(
-              right: 16,
-              top: 16,
-              bottom: 16,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(10),
+              right: 0,
+              top: 0,
+              bottom: 0,
+              width: 320,
+              child: Image.network(
+                heroItem.posterUrl!,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              ),
+            ),
+
+          // Vignette scrims
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    AppTheme.darkBackground.withValues(alpha: 0.95),
+                    AppTheme.darkBackground.withValues(alpha: 0.8),
+                    AppTheme.darkBackground.withValues(alpha: 0.2),
+                  ],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  stops: const [0.0, 0.55, 1.0],
+                ),
+              ),
+            ),
+          ),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    Colors.transparent,
+                    AppTheme.darkBackground.withValues(alpha: 0.85),
+                  ],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
+              ),
+            ),
+          ),
+
+          // Right Sharp Poster Artwork (Floating)
+          if (hasPoster)
+            Positioned(
+              right: 20,
+              top: 20,
+              bottom: 20,
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.7),
+                      blurRadius: 14,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.15),
+                    width: 1,
+                  ),
+                ),
+                clipBehavior: Clip.antiAlias,
                 child: Image.network(
                   heroItem.posterUrl!,
-                  width: 110,
+                  width: 130,
                   fit: BoxFit.cover,
                   errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                 ),
               ),
             ),
+
+          // Hero Text and CTAs
           Padding(
-            padding: const EdgeInsets.all(20.0),
+            padding: const EdgeInsets.all(22.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
+                // Badges row
                 Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
-                        color: Colors.white24,
-                        borderRadius: BorderRadius.circular(4),
+                        color: provColor.withValues(alpha: 0.25),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: provColor.withValues(alpha: 0.6), width: 1),
                       ),
                       child: Text(
-                        '${heroItem.provider.displayName.toUpperCase()} • SEM LOGIN',
-                        style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                        heroItem.provider.displayName.toUpperCase(),
+                        style: TextStyle(
+                          color: provColor,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.6,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3.5),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: const Text(
+                        'SEM LOGIN • 100% GRÁTIS',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.4,
+                        ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  heroItem.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  heroItem.synopsis,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white70, fontSize: 12),
-                ),
-                const SizedBox(height: 12),
-                TvFocusable(
-                  onTap: () {
-                    video.openFreeStreaming(heroItem);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (ctx) => LocalVideoPlayerView(
-                          videoController: video,
-                          bookmarkController: widget.bookmarkController,
-                          castController: widget.castController,
-                        ),
-                      ),
-                    );
-                  },
-                  borderRadius: BorderRadius.circular(8),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                    decoration: BoxDecoration(
+                const SizedBox(height: 10),
+
+                // Title
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: Text(
+                    heroItem.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.play_arrow_rounded, color: Colors.black, size: 22),
-                        SizedBox(width: 6),
-                        Text(
-                          'Assistir Agora Grátis',
-                          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 13),
-                        ),
+                      fontSize: 24,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.5,
+                      shadows: [
+                        Shadow(color: Colors.black54, blurRadius: 10, offset: Offset(0, 2)),
                       ],
                     ),
                   ),
+                ),
+                const SizedBox(height: 6),
+
+                // Synopsis
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 400),
+                  child: Text(
+                    heroItem.synopsis,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppTheme.textSecondary,
+                      fontSize: 12.5,
+                      height: 1.35,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // Action Buttons
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TvFocusable(
+                      onTap: () {
+                        video.openFreeStreaming(heroItem);
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (ctx) => LocalVideoPlayerView(
+                              videoController: video,
+                              bookmarkController: widget.bookmarkController,
+                              castController: widget.castController,
+                            ),
+                          ),
+                        );
+                      },
+                      borderRadius: BorderRadius.circular(24),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(24),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.white.withValues(alpha: 0.3),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.play_arrow_rounded, color: Colors.black, size: 22),
+                            SizedBox(width: 6),
+                            Text(
+                              'Assistir Agora',
+                              style: TextStyle(
+                                color: Colors.black,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    TvFocusable(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (c) => FreeStreamingDetailView(
+                              item: heroItem,
+                              streamingController: widget.streamingController,
+                              videoController: video,
+                            ),
+                          ),
+                        );
+                      },
+                      borderRadius: BorderRadius.circular(24),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.2),
+                            width: 1,
+                          ),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.info_outline_rounded, color: Colors.white, size: 18),
+                            SizedBox(width: 6),
+                            Text(
+                              'Detalhes',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -910,34 +1285,72 @@ class _HomeViewState extends State<HomeView> {
         children: [
           Row(
             children: [
+              // Accent bar indicator
+              Container(
+                width: 3.5,
+                height: 18,
+                decoration: BoxDecoration(
+                  gradient: AppTheme.primaryGradient,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(width: 10),
               Text(
                 title,
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.textPrimary),
+                style: const TextStyle(
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.2,
+                  color: AppTheme.textPrimary,
+                ),
               ),
               if (badge != null) ...[
                 const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
                   decoration: BoxDecoration(
-                    color: AppTheme.accentCyan.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: AppTheme.accentCyan, width: 0.5),
+                    color: AppTheme.accentCyan.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: AppTheme.accentCyan.withValues(alpha: 0.6), width: 0.8),
                   ),
-                  child: Text(badge, style: const TextStyle(color: AppTheme.accentCyan, fontSize: 9, fontWeight: FontWeight.bold)),
+                  child: Text(
+                    badge,
+                    style: const TextStyle(
+                      color: AppTheme.accentCyan,
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
                 ),
               ],
             ],
           ),
           TvFocusable(
             onTap: onSeeAll,
-            borderRadius: BorderRadius.circular(6),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              child: Row(
+            borderRadius: BorderRadius.circular(16),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.05),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.08),
+                  width: 1,
+                ),
+              ),
+              child: const Row(
                 children: [
-                  Text('Ver Todos', style: TextStyle(color: AppTheme.accentCyan, fontSize: 12)),
-                  SizedBox(width: 2),
-                  Icon(Icons.arrow_forward_ios, size: 10, color: AppTheme.accentCyan),
+                  Text(
+                    'Ver Todos',
+                    style: TextStyle(
+                      color: AppTheme.accentCyan,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  SizedBox(width: 4),
+                  Icon(Icons.arrow_forward_ios_rounded, size: 10, color: AppTheme.accentCyan),
                 ],
               ),
             ),
@@ -949,12 +1362,20 @@ class _HomeViewState extends State<HomeView> {
 
   Widget _buildTag(String label, Color color) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: color.withValues(alpha: 0.4), width: 0.8),
       ),
-      child: Text(label, style: TextStyle(color: color, fontSize: 9, fontWeight: FontWeight.bold)),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontSize: 9.5,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
     );
   }
 

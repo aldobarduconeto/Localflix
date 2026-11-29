@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.14)
+cmake_minimum_required(VERSION 3.15)
 project(localflix LANGUAGES CXX)
 
 set(BINARY_NAME "localflix")
@@ -6,6 +6,9 @@ set(BINARY_NAME "localflix")
 cmake_policy(SET CMP0063 NEW)
 if(POLICY CMP0079)
   cmake_policy(SET CMP0079 NEW)
+endif()
+if(POLICY CMP0091)
+  cmake_policy(SET CMP0091 NEW)
 endif()
 
 set(CMAKE_INSTALL_RPATH "$ORIGIN/lib")
@@ -28,6 +31,9 @@ set(CMAKE_EXE_LINKER_FLAGS_PROFILE "${CMAKE_EXE_LINKER_FLAGS_RELEASE}")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# Use Unicode for all projects.
+add_definitions(-DUNICODE -D_UNICODE)
 
 # Compilation settings that should be applied to most targets.
 function(APPLY_STANDARD_SETTINGS TARGET)

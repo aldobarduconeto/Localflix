@@ -28,7 +28,7 @@ class MovieDetailView extends StatelessWidget {
         slivers: [
           // Banner / Poster Header
           SliverAppBar(
-            expandedHeight: 280,
+            expandedHeight: 300,
             pinned: true,
             backgroundColor: AppTheme.darkBackground,
             flexibleSpace: FlexibleSpaceBar(
@@ -40,46 +40,29 @@ class MovieDetailView extends StatelessWidget {
                         ? Image.network(
                             movie.thumbnailPath!,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                            errorBuilder: (_, __, ___) => _buildFallbackHeader(),
                           )
                         : Image.file(
                             File(movie.thumbnailPath!),
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                            errorBuilder: (_, __, ___) => _buildFallbackHeader(),
                           )
                   else
-                    Container(
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [Color(0xFF2B1B17), Color(0xFF141419)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                      ),
-                      child: Center(
-                        child: Icon(
-                          Icons.movie_creation_outlined,
-                          size: 90,
-                          color: Colors.white.withValues(alpha: 0.15),
-                        ),
-                      ),
-                    ),
-                  // Gradient shadow
-                  Positioned(
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    height: 120,
-                    child: Container(
+                    _buildFallbackHeader(),
+                  // Double Gradient shadow for cinematic fade
+                  Positioned.fill(
+                    child: DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
+                            Colors.black.withValues(alpha: 0.3),
                             Colors.transparent,
                             AppTheme.darkBackground.withValues(alpha: 0.8),
                             AppTheme.darkBackground,
                           ],
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
+                          stops: const [0.0, 0.4, 0.8, 1.0],
                         ),
                       ),
                     ),
@@ -88,8 +71,8 @@ class MovieDetailView extends StatelessWidget {
               ),
             ),
             actions: [
-              IconButton(
-                icon: const Icon(Icons.edit_outlined, color: Colors.white70),
+              _buildAppBarIcon(
+                icon: const Icon(Icons.edit_outlined, color: Colors.white, size: 20),
                 tooltip: 'Editar Informações',
                 onPressed: () {
                   showDialog(
@@ -112,24 +95,28 @@ class MovieDetailView extends StatelessWidget {
                   );
                 },
               ),
-              IconButton(
+              _buildAppBarIcon(
                 icon: Icon(
-                  movie.isFavorite ? Icons.favorite : Icons.favorite_border,
+                  movie.isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
                   color: movie.isFavorite ? AppTheme.primaryRed : Colors.white,
+                  size: 20,
                 ),
+                tooltip: 'Favorito',
                 onPressed: () => libraryController.toggleMovieFavorite(movie.id),
               ),
-              IconButton(
-                icon: const Icon(Icons.delete_outline, color: Colors.white70),
+              _buildAppBarIcon(
+                icon: const Icon(Icons.delete_outline_rounded, color: Colors.white70, size: 20),
+                tooltip: 'Excluir',
                 onPressed: () => _confirmDelete(context),
               ),
+              const SizedBox(width: 8),
             ],
           ),
 
           // Movie Details Content
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.all(20.0),
+              padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -137,43 +124,47 @@ class MovieDetailView extends StatelessWidget {
                   Text(
                     movie.title,
                     style: const TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 28,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.5,
                       color: AppTheme.textPrimary,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 12),
 
                   // Metadata Badges (Year, Duration, Genre)
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
                       _buildBadge('${movie.releaseYear}'),
-                      const SizedBox(width: 8),
                       _buildBadge(AppFormatters.formatDuration(movie.duration)),
-                      const SizedBox(width: 8),
-                      _buildBadge(movie.genre, isRed: true),
+                      _buildBadge(movie.genre, isAccent: true),
+                      _buildBadge('HD 1080P'),
                     ],
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 22),
 
                   // Play Button (Assistir or Continuar)
                   SizedBox(
                     width: double.infinity,
-                    height: 52,
+                    height: 54,
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.primaryRed,
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(16),
                         ),
+                        elevation: 6,
+                        shadowColor: AppTheme.primaryRed.withValues(alpha: 0.5),
                       ),
-                      icon: const Icon(Icons.play_arrow_rounded, size: 28),
+                      icon: const Icon(Icons.play_arrow_rounded, size: 30),
                       label: Text(
                         movie.progress > 0 && !movie.isCompleted
                             ? 'Continuar de ${AppFormatters.formatDuration(movie.lastPosition)}'
                             : 'Assistir Filme',
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 0.3),
                       ),
                       onPressed: () {
                         videoController.openMovie(movie);
@@ -189,62 +180,109 @@ class MovieDetailView extends StatelessWidget {
 
                   // Progress Bar if started
                   if (movie.progress > 0) ...[
-                    const SizedBox(height: 12),
-                    LinearProgressIndicator(
-                      value: movie.progress,
-                      backgroundColor: Colors.white12,
-                      valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.primaryRed),
-                      minHeight: 4,
+                    const SizedBox(height: 14),
+                    Container(
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                      alignment: Alignment.centerLeft,
+                      child: FractionallySizedBox(
+                        widthFactor: movie.progress.clamp(0.0, 1.0),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            gradient: AppTheme.primaryGradient,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
                     ),
                   ],
 
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 28),
 
-                  // Synopsis
-                  const Text(
-                    'Sinopse',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.textPrimary,
-                    ),
+                  // Synopsis Header
+                  Row(
+                    children: [
+                      Container(
+                        width: 3.5,
+                        height: 16,
+                        decoration: BoxDecoration(
+                          gradient: AppTheme.primaryGradient,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Text(
+                        'Sinopse',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.2,
+                          color: AppTheme.textPrimary,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   Text(
-                    movie.synopsis,
+                    movie.synopsis.isEmpty ? 'Sem sinopse cadastrada para este filme.' : movie.synopsis,
                     style: const TextStyle(
-                      fontSize: 14,
-                      height: 1.5,
+                      fontSize: 14.5,
+                      height: 1.6,
                       color: AppTheme.textSecondary,
                     ),
                   ),
 
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 28),
 
                   // File Info
-                  const Text(
-                    'Informações do Arquivo Local',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.textPrimary,
-                    ),
+                  Row(
+                    children: [
+                      Container(
+                        width: 3.5,
+                        height: 16,
+                        decoration: BoxDecoration(
+                          gradient: AppTheme.accentCyanGradient,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Text(
+                        'Informações do Arquivo Local',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.2,
+                          color: AppTheme.textPrimary,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 12),
                   Container(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: AppTheme.cardBackground,
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.07),
+                        width: 1,
+                      ),
                     ),
                     child: Column(
                       children: [
                         _buildFileRow('Caminho:', movie.filePath),
-                        const Divider(color: Colors.white10),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 8),
+                          child: Divider(color: Colors.white10),
+                        ),
                         _buildFileRow('Tamanho:', AppFormatters.formatFileSize(movie.fileSizeBytes)),
                       ],
                     ),
                   ),
+                  const SizedBox(height: 40),
                 ],
               ),
             ),
@@ -254,20 +292,74 @@ class MovieDetailView extends StatelessWidget {
     );
   }
 
-  Widget _buildBadge(String label, {bool isRed = false}) {
+  Widget _buildFallbackHeader() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Color(0xFF2B1519), Color(0xFF10121A)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: Center(
+        child: Icon(
+          Icons.movie_creation_outlined,
+          size: 90,
+          color: Colors.white.withValues(alpha: 0.15),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAppBarIcon({
+    required Widget icon,
+    required String tooltip,
+    required VoidCallback onPressed,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+      child: Tooltip(
+        message: tooltip,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onPressed,
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.45),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.15),
+                  width: 1,
+                ),
+              ),
+              child: Center(child: icon),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBadge(String label, {bool isAccent = false}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: isRed ? AppTheme.primaryRed.withValues(alpha: 0.2) : Colors.white10,
-        borderRadius: BorderRadius.circular(4),
-        border: isRed ? Border.all(color: AppTheme.primaryRed, width: 0.5) : null,
+        color: isAccent ? AppTheme.primaryRed.withValues(alpha: 0.2) : Colors.white.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(8),
+        border: isAccent
+            ? Border.all(color: AppTheme.primaryRed.withValues(alpha: 0.6), width: 1)
+            : Border.all(color: Colors.white.withValues(alpha: 0.08), width: 1),
       ),
       child: Text(
         label,
         style: TextStyle(
-          color: isRed ? AppTheme.primaryRed : Colors.white70,
+          color: isAccent ? Colors.white : AppTheme.textSecondary,
           fontSize: 12,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );
@@ -277,12 +369,12 @@ class MovieDetailView extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(key, style: const TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.bold)),
+        Text(key, style: const TextStyle(color: AppTheme.textMuted, fontSize: 12.5, fontWeight: FontWeight.bold)),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
             value,
-            style: const TextStyle(color: Colors.white70, fontSize: 12),
+            style: const TextStyle(color: AppTheme.textPrimary, fontSize: 12.5),
           ),
         ),
       ],
@@ -293,7 +385,11 @@ class MovieDetailView extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.cardBackground,
+        backgroundColor: AppTheme.surfaceElevated,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: AppTheme.surfaceBorder, width: 1),
+        ),
         title: const Text('Remover Filme?'),
         content: Text('Deseja remover "${movie.title}" da sua biblioteca? O arquivo original não será excluído do disco.'),
         actions: [

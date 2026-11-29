@@ -42,26 +42,71 @@ class _MusicViewState extends State<MusicView> with SingleTickerProviderStateMix
   Widget build(BuildContext context) {
     return Column(
       children: [
-        // Top Sub-tabs
+        // Modern Pill Segmented Sub-tabs
         Container(
-          color: const Color(0xFF141419),
-          child: TabBar(
-            controller: _tabController,
-            indicatorColor: AppTheme.accentCyan,
-            indicatorWeight: 3,
-            labelColor: Colors.white,
-            unselectedLabelColor: Colors.white54,
-            labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-            tabs: const [
-              Tab(
-                text: 'Spotify & Online',
-                icon: Icon(Icons.travel_explore_rounded, size: 20),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          decoration: BoxDecoration(
+            color: AppTheme.darkBackground,
+            border: Border(
+              bottom: BorderSide(
+                color: Colors.white.withValues(alpha: 0.06),
+                width: 1,
               ),
-              Tab(
-                text: 'Músicas Locais',
-                icon: Icon(Icons.library_music_rounded, size: 20),
+            ),
+          ),
+          child: Container(
+            height: 44,
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: AppTheme.cardBackground,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.08),
+                width: 1,
               ),
-            ],
+            ),
+            child: TabBar(
+              controller: _tabController,
+              indicator: BoxDecoration(
+                gradient: AppTheme.accentCyanGradient,
+                borderRadius: BorderRadius.circular(10),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppTheme.accentCyan.withValues(alpha: 0.35),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              indicatorSize: TabBarIndicatorSize.tab,
+              dividerColor: Colors.transparent,
+              labelColor: Colors.black,
+              unselectedLabelColor: AppTheme.textMuted,
+              labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, letterSpacing: 0.3),
+              unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+              tabs: const [
+                Tab(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.travel_explore_rounded, size: 18),
+                      SizedBox(width: 8),
+                      Text('Spotify & Online'),
+                    ],
+                  ),
+                ),
+                Tab(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.library_music_rounded, size: 18),
+                      SizedBox(width: 8),
+                      Text('Músicas Locais'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
 
@@ -116,30 +161,34 @@ class _MusicViewState extends State<MusicView> with SingleTickerProviderStateMix
           children: [
             // Play all & Shuffle bar
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Row(
                 children: [
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppTheme.primaryRed,
                       foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+                      elevation: 4,
+                      shadowColor: AppTheme.primaryRed.withValues(alpha: 0.4),
                     ),
-                    icon: const Icon(Icons.play_arrow_rounded),
-                    label: const Text('Tocar Todas', style: TextStyle(fontWeight: FontWeight.bold)),
+                    icon: const Icon(Icons.play_arrow_rounded, size: 20),
+                    label: const Text('Tocar Todas', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
                     onPressed: () {
                       widget.audioController.playSongList(songs, initialIndex: 0);
                     },
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.white,
-                      side: const BorderSide(color: Colors.white24),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                      side: BorderSide(color: Colors.white.withValues(alpha: 0.15)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
                     ),
-                    icon: const Icon(Icons.shuffle, size: 18),
-                    label: const Text('Aleatório'),
+                    icon: const Icon(Icons.shuffle_rounded, size: 18),
+                    label: const Text('Aleatório', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                     onPressed: () {
                       if (!widget.audioController.playbackState.isShuffleEnabled) {
                         widget.audioController.toggleShuffle();
@@ -148,20 +197,34 @@ class _MusicViewState extends State<MusicView> with SingleTickerProviderStateMix
                     },
                   ),
                   const Spacer(),
-                  IconButton(
-                    icon: const Icon(Icons.queue_music, color: AppTheme.accentCyan),
-                    tooltip: 'Playlists Locais',
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (c) => PlaylistsView(
-                            libraryController: widget.libraryController,
-                            audioController: widget.audioController,
+                  Tooltip(
+                    message: 'Playlists Locais',
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (c) => PlaylistsView(
+                                libraryController: widget.libraryController,
+                                audioController: widget.audioController,
+                              ),
+                            ),
+                          );
+                        },
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          padding: const EdgeInsets.all(9),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.06),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
                           ),
+                          child: const Icon(Icons.queue_music_rounded, color: AppTheme.accentCyan, size: 20),
                         ),
-                      );
-                    },
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -171,28 +234,40 @@ class _MusicViewState extends State<MusicView> with SingleTickerProviderStateMix
             Expanded(
               child: ListView.builder(
                 itemCount: songs.length,
-                padding: const EdgeInsets.only(bottom: 80),
+                padding: const EdgeInsets.only(bottom: 80, left: 16, right: 16),
                 itemBuilder: (context, index) {
                   final song = songs[index];
                   final isCurrent = widget.audioController.currentSong?.id == song.id;
 
                   return Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+                    margin: const EdgeInsets.only(bottom: 8),
                     decoration: BoxDecoration(
-                      color: isCurrent ? AppTheme.surfaceColor : Colors.transparent,
-                      borderRadius: BorderRadius.circular(8),
+                      color: isCurrent
+                          ? AppTheme.accentCyan.withValues(alpha: 0.1)
+                          : AppTheme.cardBackground,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: isCurrent
+                            ? AppTheme.accentCyan.withValues(alpha: 0.4)
+                            : Colors.white.withValues(alpha: 0.05),
+                        width: 1,
+                      ),
                     ),
                     child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                       leading: Container(
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: isCurrent ? AppTheme.accentCyan.withValues(alpha: 0.2) : AppTheme.cardBackground,
-                          borderRadius: BorderRadius.circular(8),
+                          color: isCurrent
+                              ? AppTheme.accentCyan.withValues(alpha: 0.25)
+                              : Colors.white.withValues(alpha: 0.06),
+                          borderRadius: BorderRadius.circular(10),
                         ),
                         child: Icon(
                           isCurrent ? Icons.volume_up_rounded : Icons.music_note_rounded,
-                          color: isCurrent ? AppTheme.accentCyan : Colors.white60,
+                          color: isCurrent ? AppTheme.accentCyan : AppTheme.textSecondary,
+                          size: 22,
                         ),
                       ),
                       title: Text(
@@ -201,7 +276,8 @@ class _MusicViewState extends State<MusicView> with SingleTickerProviderStateMix
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: isCurrent ? AppTheme.accentCyan : AppTheme.textPrimary,
-                          fontWeight: isCurrent ? FontWeight.bold : FontWeight.w500,
+                          fontWeight: isCurrent ? FontWeight.w800 : FontWeight.w600,
+                          fontSize: 14,
                         ),
                       ),
                       subtitle: Text(
@@ -213,14 +289,22 @@ class _MusicViewState extends State<MusicView> with SingleTickerProviderStateMix
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            AppFormatters.formatDuration(song.duration),
-                            style: const TextStyle(color: Colors.white38, fontSize: 12),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.05),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              AppFormatters.formatDuration(song.duration),
+                              style: const TextStyle(color: AppTheme.textMuted, fontSize: 11, fontWeight: FontWeight.w600),
+                            ),
                           ),
+                          const SizedBox(width: 4),
                           IconButton(
                             icon: Icon(
-                              song.isFavorite ? Icons.favorite : Icons.favorite_border,
-                              color: song.isFavorite ? AppTheme.primaryRed : Colors.white38,
+                              song.isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                              color: song.isFavorite ? AppTheme.primaryRed : Colors.white30,
                               size: 20,
                             ),
                             onPressed: () => widget.libraryController.toggleSongFavorite(song.id),
