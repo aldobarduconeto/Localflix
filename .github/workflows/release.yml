@@ -127,6 +127,13 @@ jobs:
           name: macos-dmg
           path: artifacts/LocalFlix-macOS.dmg
 
+  # =========================================================================
+  # 4. IOS: Build IPA (No Codesign)
+  # =========================================================================
+  build-ios:
+    name: Build iOS (.ipa)
+    runs-on: macos-latest
+    steps:
       - name: Checkout do Código
         uses: actions/checkout@v4
 
@@ -155,10 +162,10 @@ jobs:
           path: artifacts/LocalFlix-iOS.ipa
 
   # =========================================================================
-  # 5. LINUX: Build e Empacotamento Debian (.deb)
+  # 5. LINUX: Build e Empacotamento (.deb, .rpm, .flatpak)
   # =========================================================================
   build-linux:
-    name: Build Linux (.deb)
+    name: Build Linux (.deb, .rpm, .flatpak)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout do Código
