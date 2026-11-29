@@ -1,0 +1,347 @@
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../models/free_streaming_model.dart';
+import '../models/live_channel_model.dart';
+
+class FreeStreamingController extends ChangeNotifier {
+  static const String _keyFavorites = 'localflix_streaming_favorites';
+
+  List<FreeStreamingModel> _catalog = [];
+  bool _isLoading = false;
+  String _searchQuery = '';
+  StreamingType? _selectedType;
+  StreamProvider? _selectedProvider;
+  String _selectedGenre = 'Todos';
+  List<String> _favoriteIds = [];
+
+  List<FreeStreamingModel> get catalog => List.unmodifiable(_catalog);
+  bool get isLoading => _isLoading;
+  String get searchQuery => _searchQuery;
+  StreamingType? get selectedType => _selectedType;
+  StreamProvider? get selectedProvider => _selectedProvider;
+  String get selectedGenre => _selectedGenre;
+
+  List<String> get genres => [
+        'Todos',
+        'Ação',
+        'Ficção Científica',
+        'Suspense',
+        'Comédia',
+        'Terror',
+        'Drama',
+        'Aventura',
+        'Clássico',
+      ];
+
+  List<FreeStreamingModel> get filteredCatalog {
+    return _catalog.where((item) {
+      if (_selectedType != null && item.type != _selectedType) {
+        return false;
+      }
+      if (_selectedProvider != null && item.provider != _selectedProvider) {
+        return false;
+      }
+      if (_selectedGenre != 'Todos' &&
+          !item.genre.toLowerCase().contains(_selectedGenre.toLowerCase())) {
+        return false;
+      }
+      if (_searchQuery.trim().isNotEmpty) {
+        final q = _searchQuery.toLowerCase();
+        final matchTitle = item.title.toLowerCase().contains(q);
+        final matchGenre = item.genre.toLowerCase().contains(q);
+        final matchSynopsis = item.synopsis.toLowerCase().contains(q);
+        final matchProvider = item.provider.displayName.toLowerCase().contains(q);
+        if (!matchTitle && !matchGenre && !matchSynopsis && !matchProvider) {
+          return false;
+        }
+      }
+      return true;
+    }).toList();
+  }
+
+  List<FreeStreamingModel> get featuredItems => _catalog.take(5).toList();
+  List<FreeStreamingModel> get freeMovies =>
+      _catalog.where((i) => i.type == StreamingType.movie).toList();
+  List<FreeStreamingModel> get freeSeries =>
+      _catalog.where((i) => i.type == StreamingType.series).toList();
+  List<FreeStreamingModel> get favoriteItems =>
+      _catalog.where((i) => i.isFavorite).toList();
+
+  Future<void> initialize() async {
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _favoriteIds = prefs.getStringList(_keyFavorites) ?? [];
+      _loadStreamingCatalog();
+    } catch (e) {
+      debugPrint('Erro ao inicializar streaming gratuito: $e');
+      _loadStreamingCatalog();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  void setSearchQuery(String query) {
+    _searchQuery = query;
+    notifyListeners();
+  }
+
+  void setSelectedType(StreamingType? type) {
+    _selectedType = type;
+    notifyListeners();
+  }
+
+  void setSelectedProvider(StreamProvider? provider) {
+    _selectedProvider = provider;
+    notifyListeners();
+  }
+
+  void setSelectedGenre(String genre) {
+    _selectedGenre = genre;
+    notifyListeners();
+  }
+
+  Future<void> toggleFavorite(String id) async {
+    final idx = _catalog.indexWhere((item) => item.id == id);
+    if (idx != -1) {
+      final current = _catalog[idx];
+      final newFav = !current.isFavorite;
+      _catalog[idx] = current.copyWith(isFavorite: newFav);
+
+      if (newFav) {
+        if (!_favoriteIds.contains(id)) _favoriteIds.add(id);
+      } else {
+        _favoriteIds.remove(id);
+      }
+
+      notifyListeners();
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setStringList(_keyFavorites, _favoriteIds);
+      } catch (_) {}
+    }
+  }
+
+  void _loadStreamingCatalog() {
+    final defaultCatalog = [
+      // === FILMES: RUNTIME TV ===
+      FreeStreamingModel(
+        id: 'runtime_mov_1',
+        title: 'Sobrevivente do Espaço',
+        type: StreamingType.movie,
+        provider: StreamProvider.runtimeTv,
+        streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3058',
+        genre: 'Ficção Científica',
+        releaseYear: 2022,
+        duration: const Duration(hours: 1, minutes: 48),
+        synopsis: 'Um astronauta fica à deriva após sua nave colidir com destroços e precisa lutar contra o tempo para retornar à Terra.',
+      ),
+      FreeStreamingModel(
+        id: 'runtime_mov_2',
+        title: 'Conspiração em Nova York',
+        type: StreamingType.movie,
+        provider: StreamProvider.runtimeTv,
+        streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3054',
+        genre: 'Suspense',
+        releaseYear: 2021,
+        duration: const Duration(hours: 1, minutes: 35),
+        synopsis: 'Um jornalista investigativo descobre segredos sombrios envolvendo altas patentes financeiras de Wall Street.',
+      ),
+      FreeStreamingModel(
+        id: 'runtime_mov_3',
+        title: 'Alvo Duplo',
+        type: StreamingType.movie,
+        provider: StreamProvider.runtimeTv,
+        streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=2152',
+        genre: 'Ação',
+        releaseYear: 2023,
+        duration: const Duration(hours: 1, minutes: 52),
+        synopsis: 'Dois agentes rivais são forçados a cooperar para desmantelar um cartel internacional com armas de alta tecnologia.',
+      ),
+
+      // === FILMES: PLUTO TV ===
+      FreeStreamingModel(
+        id: 'pluto_mov_1',
+        title: 'A Noite dos Mortos-Vivos',
+        type: StreamingType.movie,
+        provider: StreamProvider.plutoTv,
+        streamUrl: 'https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/5f1b6016ff7b2b00078b43a2/master.m3u8?advertisingId=&appName=web&appVersion=unknown&deviceType=web',
+        genre: 'Terror',
+        releaseYear: 2020,
+        duration: const Duration(hours: 1, minutes: 36),
+        synopsis: 'Um grupo de estranhos se abriga em uma fazenda isolada quando os mortos misteriosamente começam a voltar à vida.',
+      ),
+      FreeStreamingModel(
+        id: 'pluto_mov_2',
+        title: 'Operação Resgate Noturno',
+        type: StreamingType.movie,
+        provider: StreamProvider.plutoTv,
+        streamUrl: 'https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/5f1b5eaaff7b2b00078b4393/master.m3u8?advertisingId=&appName=web&appVersion=unknown&deviceType=web',
+        genre: 'Ação',
+        releaseYear: 2022,
+        duration: const Duration(hours: 1, minutes: 44),
+        synopsis: 'Uma equipe de elite invade uma fortaleza nas montanhas para salvar reféns de uma organização secreta.',
+      ),
+      FreeStreamingModel(
+        id: 'pluto_mov_3',
+        title: 'O Grande Golpe de Mestre',
+        type: StreamingType.movie,
+        provider: StreamProvider.plutoTv,
+        streamUrl: 'https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/5f1b5f78ff7b2b00078b439c/master.m3u8?advertisingId=&appName=web&appVersion=unknown&deviceType=web',
+        genre: 'Comédia',
+        releaseYear: 2021,
+        duration: const Duration(hours: 1, minutes: 40),
+        synopsis: 'Trapaceiros desastrados tentam executar o roubo do século em um cassino de Las Vegas, mas nada sai como planejado.',
+      ),
+
+      // === FILMES: PLEX TV ===
+      FreeStreamingModel(
+        id: 'plex_mov_1',
+        title: 'A Cidade Perdida de Z',
+        type: StreamingType.movie,
+        provider: StreamProvider.plexTv,
+        streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=2152',
+        genre: 'Aventura',
+        releaseYear: 2023,
+        duration: const Duration(hours: 2, minutes: 12),
+        synopsis: 'Exploradores desbravam a Floresta Amazônica em busca de uma civilização antiga esquecida pelo tempo.',
+      ),
+      FreeStreamingModel(
+        id: 'plex_mov_2',
+        title: 'Perseguição Implacável',
+        type: StreamingType.movie,
+        provider: StreamProvider.plexTv,
+        streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3058',
+        genre: 'Suspense',
+        releaseYear: 2022,
+        duration: const Duration(hours: 1, minutes: 42),
+        synopsis: 'Um ex-detetive foge de assassinos profissionais enquanto tenta provar sua inocência perante a lei.',
+      ),
+
+      // === SÉRIES: RUNTIME TV ===
+      FreeStreamingModel(
+        id: 'runtime_ser_1',
+        title: 'Arquivo Sobrenatural',
+        type: StreamingType.series,
+        provider: StreamProvider.runtimeTv,
+        streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3434',
+        genre: 'Suspense',
+        releaseYear: 2023,
+        synopsis: 'Investigadores documentam fenômenos paranormais inexplicáveis relatados em cidades pacatas.',
+        episodes: [
+          FreeEpisodeModel(
+            id: 'rt_s1_e1',
+            episodeNumber: 1,
+            title: 'A Casa da Colina Misteriosa',
+            streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3434',
+            duration: const Duration(minutes: 48),
+            synopsis: 'A equipe investiga luzes misteriosas e ruídos estranhos em uma mansão abandonada.',
+          ),
+          FreeEpisodeModel(
+            id: 'rt_s1_e2',
+            episodeNumber: 2,
+            title: 'Sombra no Espelho',
+            streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3434',
+            duration: const Duration(minutes: 45),
+            synopsis: 'Relatos de visões em um antigo museu despertam o interesse dos pesquisadores.',
+          ),
+          FreeEpisodeModel(
+            id: 'rt_s1_e3',
+            episodeNumber: 3,
+            title: 'O Chamado da Meia-Noite',
+            streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3434',
+            duration: const Duration(minutes: 50),
+            synopsis: 'Uma transmissão de rádio dos anos 70 começa a ser retransmitida sem transmissor visível.',
+          ),
+        ],
+      ),
+      FreeStreamingModel(
+        id: 'runtime_ser_2',
+        title: 'Cidade do Crime: Patrulha Noturna',
+        type: StreamingType.series,
+        provider: StreamProvider.runtimeTv,
+        streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3058',
+        genre: 'Ação',
+        releaseYear: 2022,
+        synopsis: 'A rotina intensa de policiais que patrulham as ruas mais perigosas da metrópole.',
+        episodes: [
+          FreeEpisodeModel(
+            id: 'rt_s2_e1',
+            episodeNumber: 1,
+            title: 'Código Vermelho',
+            streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3058',
+            duration: const Duration(minutes: 42),
+            synopsis: 'Uma perseguição em alta velocidade bloqueia a principal avenida da capital.',
+          ),
+          FreeEpisodeModel(
+            id: 'rt_s2_e2',
+            episodeNumber: 2,
+            title: 'Na Linha de Fogo',
+            streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3058',
+            duration: const Duration(minutes: 44),
+            synopsis: 'Os agentes cercam um depósito de carga roubada na zona portuária.',
+          ),
+        ],
+      ),
+
+      // === SÉRIES: PLUTO TV ===
+      FreeStreamingModel(
+        id: 'pluto_ser_1',
+        title: 'Viagem ao Desconhecido',
+        type: StreamingType.series,
+        provider: StreamProvider.plutoTv,
+        streamUrl: 'https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/5f1b6239ff7b2b00078b43b6/master.m3u8?advertisingId=&appName=web&appVersion=unknown&deviceType=web',
+        genre: 'Ficção Científica',
+        releaseYear: 2023,
+        synopsis: 'Cientistas abrem um portal para uma dimensão paralela e descobrem formas de vida inteligentes.',
+        episodes: [
+          FreeEpisodeModel(
+            id: 'pl_s1_e1',
+            episodeNumber: 1,
+            title: 'A Fenda Quântica',
+            streamUrl: 'https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/5f1b6239ff7b2b00078b43b6/master.m3u8?advertisingId=&appName=web&appVersion=unknown&deviceType=web',
+            duration: const Duration(minutes: 52),
+            synopsis: 'O acelerador de partículas produz uma anomalia sem precedentes no laboratório.',
+          ),
+          FreeEpisodeModel(
+            id: 'pl_s1_e2',
+            episodeNumber: 2,
+            title: 'O Outro Lado',
+            streamUrl: 'https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/5f1b6239ff7b2b00078b43b6/master.m3u8?advertisingId=&appName=web&appVersion=unknown&deviceType=web',
+            duration: const Duration(minutes: 50),
+            synopsis: 'A primeira sonda tripulada adentra o portal e envia sinais surpreendentes.',
+          ),
+        ],
+      ),
+
+      // === SÉRIES: PLEX TV ===
+      FreeStreamingModel(
+        id: 'plex_ser_1',
+        title: 'Mistérios da História Antiga',
+        type: StreamingType.series,
+        provider: StreamProvider.plexTv,
+        streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=4647',
+        genre: 'Aventura',
+        releaseYear: 2023,
+        synopsis: 'Documentários fascinantes sobre civilizações perdidas, pirâmides e monumentos megalíticos.',
+        episodes: [
+          FreeEpisodeModel(
+            id: 'px_s1_e1',
+            episodeNumber: 1,
+            title: 'As Tumbas Esquecidas do Egito',
+            streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=4647',
+            duration: const Duration(minutes: 55),
+            synopsis: 'Arqueólogos usam tecnologia de radar para mapear passagens secretas no Vale dos Reis.',
+          ),
+        ],
+      ),
+    ];
+
+    _catalog = defaultCatalog.map((item) {
+      return item.copyWith(isFavorite: _favoriteIds.contains(item.id));
+    }).toList();
+  }
+}

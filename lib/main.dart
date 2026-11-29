@@ -1,0 +1,165 @@
+import 'dart:ui';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'controllers/app_update_controller.dart';
+import 'controllers/audio_equalizer_controller.dart';
+import 'controllers/audio_player_controller_service.dart';
+import 'controllers/bookmark_controller.dart';
+import 'controllers/cast_controller.dart';
+import 'controllers/free_streaming_controller.dart';
+import 'controllers/live_tv_controller.dart';
+import 'controllers/lyrics_controller.dart';
+import 'controllers/media_library_controller.dart';
+import 'controllers/online_music_controller.dart';
+import 'controllers/permissions_controller.dart';
+import 'controllers/sleep_timer_controller.dart';
+import 'controllers/stats_history_controller.dart';
+import 'controllers/subtitle_controller.dart';
+import 'controllers/tmdb_controller.dart';
+import 'controllers/video_player_controller_service.dart';
+import 'utils/theme.dart';
+import 'views/home/home_view.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Set system UI style (dark status bar / navigation bar)
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+      systemNavigationBarColor: Color(0xFF0F0F12),
+      systemNavigationBarIconBrightness: Brightness.light,
+    ),
+  );
+
+  // Initialize MVC Controllers
+  final mediaLibraryController = MediaLibraryController();
+  await mediaLibraryController.initialize();
+
+  final statsHistoryController = StatsHistoryController();
+  await statsHistoryController.initialize();
+
+  final bookmarkController = BookmarkController();
+  await bookmarkController.initialize();
+
+  final permissionsController = PermissionsController();
+  final subtitleController = SubtitleController();
+  final sleepTimerController = SleepTimerController();
+  final audioEqualizerController = AudioEqualizerController();
+  final castController = CastController();
+  final lyricsController = LyricsController();
+
+  final liveTvController = LiveTvController();
+  await liveTvController.initialize();
+
+  final freeStreamingController = FreeStreamingController();
+  await freeStreamingController.initialize();
+
+  final onlineMusicController = OnlineMusicController();
+  final tmdbController = TmdbController();
+  final appUpdateController = AppUpdateController();
+
+  final videoPlayerController = VideoPlayerControllerService(
+    libraryController: mediaLibraryController,
+    subtitleController: subtitleController,
+    statsController: statsHistoryController,
+    sleepTimerController: sleepTimerController,
+  );
+
+  final audioPlayerController = AudioPlayerControllerService(
+    statsController: statsHistoryController,
+    sleepTimerController: sleepTimerController,
+  );
+
+  runApp(LocalFlixApp(
+    libraryController: mediaLibraryController,
+    videoController: videoPlayerController,
+    audioController: audioPlayerController,
+    statsController: statsHistoryController,
+    bookmarkController: bookmarkController,
+    permissionsController: permissionsController,
+    subtitleController: subtitleController,
+    sleepTimerController: sleepTimerController,
+    liveController: liveTvController,
+    streamingController: freeStreamingController,
+    onlineMusicController: onlineMusicController,
+    tmdbController: tmdbController,
+    appUpdateController: appUpdateController,
+    equalizerController: audioEqualizerController,
+    castController: castController,
+    lyricsController: lyricsController,
+  ));
+}
+
+class LocalFlixApp extends StatelessWidget {
+  final MediaLibraryController libraryController;
+  final VideoPlayerControllerService videoController;
+  final AudioPlayerControllerService audioController;
+  final StatsHistoryController statsController;
+  final BookmarkController bookmarkController;
+  final PermissionsController permissionsController;
+  final SubtitleController subtitleController;
+  final SleepTimerController sleepTimerController;
+  final LiveTvController liveController;
+  final FreeStreamingController streamingController;
+  final OnlineMusicController onlineMusicController;
+  final TmdbController tmdbController;
+  final AppUpdateController appUpdateController;
+  final AudioEqualizerController equalizerController;
+  final CastController castController;
+  final LyricsController lyricsController;
+
+  const LocalFlixApp({
+    super.key,
+    required this.libraryController,
+    required this.videoController,
+    required this.audioController,
+    required this.statsController,
+    required this.bookmarkController,
+    required this.permissionsController,
+    required this.subtitleController,
+    required this.sleepTimerController,
+    required this.liveController,
+    required this.streamingController,
+    required this.onlineMusicController,
+    required this.tmdbController,
+    required this.appUpdateController,
+    required this.equalizerController,
+    required this.castController,
+    required this.lyricsController,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'LocalFlix',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.darkTheme,
+      scrollBehavior: const MaterialScrollBehavior().copyWith(
+        dragDevices: {
+          PointerDeviceKind.touch,
+          PointerDeviceKind.mouse,
+          PointerDeviceKind.trackpad,
+          PointerDeviceKind.stylus,
+        },
+      ),
+      home: HomeView(
+        libraryController: libraryController,
+        videoController: videoController,
+        audioController: audioController,
+        statsController: statsController,
+        bookmarkController: bookmarkController,
+        permissionsController: permissionsController,
+        liveController: liveController,
+        streamingController: streamingController,
+        onlineMusicController: onlineMusicController,
+        tmdbController: tmdbController,
+        appUpdateController: appUpdateController,
+        equalizerController: equalizerController,
+        castController: castController,
+        lyricsController: lyricsController,
+      ),
+    );
+  }
+}

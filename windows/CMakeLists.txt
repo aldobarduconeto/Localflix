@@ -1,0 +1,44 @@
+cmake_minimum_required(VERSION 3.14)
+project(localflix LANGUAGES CXX)
+
+set(BINARY_NAME "localflix")
+
+cmake_policy(SET CMP0063 NEW)
+
+set(CMAKE_INSTALL_RPATH "$ORIGIN/lib")
+
+# Configure build options.
+get_property(IS_MULTICONFIG GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+if(IS_MULTICONFIG)
+  set(CMAKE_CONFIGURATION_TYPES "Debug;Profile;Release"
+    CACHE STRING "" FORCE)
+else()
+  if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE "Debug" CACHE
+      STRING "Configuration to build" FORCE)
+    set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS
+      "Debug" "Profile" "Release")
+  endif()
+endif()
+
+set(CMAKE_EXE_LINKER_FLAGS_PROFILE "${CMAKE_EXE_LINKER_FLAGS_RELEASE}")
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+add_subdirectory(flutter)
+add_subdirectory(runner)
+
+# Generated plugin build rules, which manages building the plugins and adding
+# them to the application.
+include(flutter/generated_plugins.cmake)
+
+# === Installation ===
+# Support files are copied into place by the build process.
+set(BUILD_BUNDLE_DIR "$<TARGET_FILE_DIR:${BINARY_NAME}>")
+
+# Install the executable and any requested assets.
+install(TARGETS ${BINARY_NAME} RUNTIME DESTINATION ".")
+install(DIRECTORY "${BUILD_BUNDLE_DIR}/data" DESTINATION "." OPTIONAL)
+install(DIRECTORY "${BUILD_BUNDLE_DIR}/" DESTINATION "."
+  FILES_MATCHING PATTERN "*.dll")

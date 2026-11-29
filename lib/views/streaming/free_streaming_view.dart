@@ -1,0 +1,228 @@
+import 'package:flutter/material.dart';
+import '../../controllers/free_streaming_controller.dart';
+import '../../controllers/video_player_controller_service.dart';
+import '../../models/free_streaming_model.dart';
+import '../../models/live_channel_model.dart';
+import '../../utils/theme.dart';
+import '../../widgets/media_card.dart';
+import 'free_streaming_detail_view.dart';
+
+class FreeStreamingView extends StatelessWidget {
+  final FreeStreamingController streamingController;
+  final VideoPlayerControllerService videoController;
+
+  const FreeStreamingView({
+    super.key,
+    required this.streamingController,
+    required this.videoController,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: streamingController,
+      builder: (context, _) {
+        final items = streamingController.filteredCatalog;
+        final selectedType = streamingController.selectedType;
+        final selectedProvider = streamingController.selectedProvider;
+        final selectedGenre = streamingController.selectedGenre;
+
+        return Scaffold(
+          backgroundColor: AppTheme.darkBackground,
+          body: Column(
+            children: [
+              // Provider Filter Row
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                color: const Color(0xFF161620),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      _buildFilterChip(
+                        label: 'Todos os Provedores',
+                        isSelected: selectedProvider == null,
+                        color: Colors.white,
+                        onTap: () => streamingController.setSelectedProvider(null),
+                      ),
+                      const SizedBox(width: 8),
+                      _buildFilterChip(
+                        label: 'Pluto TV',
+                        isSelected: selectedProvider == StreamProvider.plutoTv,
+                        color: AppTheme.primaryRed,
+                        onTap: () => streamingController.setSelectedProvider(StreamProvider.plutoTv),
+                      ),
+                      const SizedBox(width: 8),
+                      _buildFilterChip(
+                        label: 'Runtime TV',
+                        isSelected: selectedProvider == StreamProvider.runtimeTv,
+                        color: AppTheme.accentCyan,
+                        onTap: () => streamingController.setSelectedProvider(StreamProvider.runtimeTv),
+                      ),
+                      const SizedBox(width: 8),
+                      _buildFilterChip(
+                        label: 'Plex TV',
+                        isSelected: selectedProvider == StreamProvider.plexTv,
+                        color: const Color(0xFFE5A00D),
+                        onTap: () => streamingController.setSelectedProvider(StreamProvider.plexTv),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Type Selector (Todos / Filmes / Séries)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                child: Row(
+                  children: [
+                    _buildTypeButton('Todos', selectedType == null, () => streamingController.setSelectedType(null)),
+                    const SizedBox(width: 8),
+                    _buildTypeButton('Filmes Grátis', selectedType == StreamingType.movie, () => streamingController.setSelectedType(StreamingType.movie)),
+                    const SizedBox(width: 8),
+                    _buildTypeButton('Séries Grátis', selectedType == StreamingType.series, () => streamingController.setSelectedType(StreamingType.series)),
+                  ],
+                ),
+              ),
+
+              // Genres Selector
+              SizedBox(
+                height: 40,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: streamingController.genres.length,
+                  itemBuilder: (ctx, index) {
+                    final genre = streamingController.genres[index];
+                    final isSel = genre == selectedGenre;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(genre, style: TextStyle(fontSize: 11, color: isSel ? Colors.black : Colors.white70)),
+                        selected: isSel,
+                        selectedColor: AppTheme.accentCyan,
+                        backgroundColor: AppTheme.cardBackground,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        onSelected: (_) => streamingController.setSelectedGenre(genre),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 8),
+
+              // Items Grid
+              Expanded(
+                child: items.isEmpty
+                    ? Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.movie_filter_outlined, size: 60, color: Colors.white24),
+                            const SizedBox(height: 12),
+                            const Text('Nenhum título encontrado', style: TextStyle(color: Colors.white70, fontSize: 16, fontWeight: FontWeight.bold)),
+                            const SizedBox(height: 6),
+                            const Text('Tente ajustar o gênero ou provedor.', style: TextStyle(color: Colors.white38, fontSize: 13)),
+                          ],
+                        ),
+                      )
+                    : GridView.builder(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        itemCount: items.length,
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: MediaQuery.of(context).size.width >= 1200
+                              ? 6
+                              : MediaQuery.of(context).size.width >= 900
+                                  ? 5
+                                  : MediaQuery.of(context).size.width >= 600
+                                      ? 4
+                                      : 2,
+                          childAspectRatio: 0.72,
+                          crossAxisSpacing: 14,
+                          mainAxisSpacing: 14,
+                        ),
+                        itemBuilder: (ctx, index) {
+                          final item = items[index];
+                          return MediaCard(
+                            width: double.infinity,
+                            title: item.title,
+                            subtitle: '${item.provider.displayName} • ${item.genre}',
+                            tag: item.isSeries ? 'SÉRIE' : 'FILME',
+                            posterUrl: item.posterUrl,
+                            defaultIcon: item.isSeries ? Icons.tv_rounded : Icons.local_movies_rounded,
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (c) => FreeStreamingDetailView(
+                                    item: item,
+                                    streamingController: streamingController,
+                                    videoController: videoController,
+                                  ),
+                                ),
+                              );
+                            },
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildTypeButton(String label, bool isSelected, VoidCallback onTap) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            color: isSelected ? AppTheme.primaryRed : AppTheme.cardBackground,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: isSelected ? AppTheme.primaryRed : Colors.white12),
+          ),
+          child: Center(
+            child: Text(
+              label,
+              style: TextStyle(
+                color: isSelected ? Colors.white : Colors.white70,
+                fontSize: 12,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFilterChip({
+    required String label,
+    required bool isSelected,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected ? color.withOpacity(0.2) : AppTheme.cardBackground,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: isSelected ? color : Colors.white12),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: isSelected ? Colors.white : Colors.white70,
+            fontSize: 12,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+          ),
+        ),
+      ),
+    );
+  }
+}
