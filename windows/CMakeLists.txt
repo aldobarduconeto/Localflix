@@ -4,6 +4,9 @@ project(localflix LANGUAGES CXX)
 set(BINARY_NAME "localflix")
 
 cmake_policy(SET CMP0063 NEW)
+if(POLICY CMP0079)
+  cmake_policy(SET CMP0079 NEW)
+endif()
 
 set(CMAKE_INSTALL_RPATH "$ORIGIN/lib")
 

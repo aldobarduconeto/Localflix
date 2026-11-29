@@ -5,6 +5,9 @@ set(BINARY_NAME "localflix")
 set(APPLICATION_ID "com.example.localflix")
 
 cmake_policy(SET CMP0063 NEW)
+if(POLICY CMP0079)
+  cmake_policy(SET CMP0079 NEW)
+endif()
 
 set(CMAKE_INSTALL_RPATH "$ORIGIN/lib")
 

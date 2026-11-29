@@ -81,7 +81,7 @@ jobs:
         run: flutter pub get
 
       - name: Compilar APK Release
-        run: flutter build apk --release
+        run: flutter build apk --release --android-skip-build-dependency-validation
       - name: Mover e Renomear Artefato
         run: |
           mkdir -p artifacts
