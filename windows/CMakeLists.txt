@@ -53,6 +53,15 @@ add_subdirectory(runner)
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+# Ensure plugin DLLs are copied to the runner output directory next to the executable
+if(PLUGIN_BUNDLED_LIBRARIES)
+  add_custom_command(TARGET ${BINARY_NAME} POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+      ${PLUGIN_BUNDLED_LIBRARIES}
+      $<TARGET_FILE_DIR:${BINARY_NAME}>
+    VERBATIM)
+endif()
+
 # === Installation ===
 # Support files are copied into place by the build process.
 set(BUILD_BUNDLE_DIR "$<TARGET_FILE_DIR:${BINARY_NAME}>")
@@ -62,3 +71,7 @@ install(TARGETS ${BINARY_NAME} RUNTIME DESTINATION ".")
 install(DIRECTORY "${BUILD_BUNDLE_DIR}/data" DESTINATION "." OPTIONAL)
 install(DIRECTORY "${BUILD_BUNDLE_DIR}/" DESTINATION "."
   FILES_MATCHING PATTERN "*.dll")
+
+if(PLUGIN_BUNDLED_LIBRARIES)
+  install(FILES "${PLUGIN_BUNDLED_LIBRARIES}" DESTINATION "." OPTIONAL)
+endif()

@@ -40,8 +40,10 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Name: "quicklaunchicon"; Description: "Criar atalho na Barra de Tarefas"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked; OnlyBelowVersion: 6.1; Check: not IsAdminInstallMode
 
 [Files]
-; Todos os arquivos da compilação do Flutter Windows Release
+; Todos os arquivos da compilação do Flutter Windows Release (executável, flutter_windows.dll, data)
 Source: "..\..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; Garantir a inclusão de todas as DLLs de plugins compiladas (como permission_handler_windows_plugin.dll, audioplayers_windows_plugin.dll)
+Source: "..\..\build\windows\x64\plugins\*\Release\*.dll"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "app_icon.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]

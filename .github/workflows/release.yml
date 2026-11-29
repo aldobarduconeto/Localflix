@@ -40,6 +40,15 @@ jobs:
       - name: Compilar Windows Release
         run: flutter build windows --release
 
+      - name: Sincronizar DLLs de Plugins para o Release
+        run: |
+          if (Test-Path "build\windows\x64\plugins") {
+            Get-ChildItem -Path "build\windows\x64\plugins" -Filter "*.dll" -Recurse | ForEach-Object {
+              Copy-Item $_.FullName -Destination "build\windows\x64\runner\Release" -Force
+              Write-Host "Plugin DLL copiada: $($_.Name)"
+            }
+          }
+
       - name: Compilar Instalador Inno Setup (.exe)
         run: |
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" windows\installer\inno_setup.iss
