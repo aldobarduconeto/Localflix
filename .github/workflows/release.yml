@@ -280,22 +280,26 @@ jobs:
           mkdir -p artifacts
           rm -rf flatpak-build flatpak-repo
 
-          # Configurar Flathub e instalar runtime básico de execução
+          # Configurar Flathub e instalar runtime básico de execução (24.08 LTS)
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-          flatpak install --user -y --noninteractive flathub org.freedesktop.Platform/x86_64/23.08
+          flatpak install --user -y --noninteractive flathub org.freedesktop.Platform/x86_64/24.08
 
           # Inicializar estrutura do Flatpak usando a plataforma como SDK
-          flatpak build-init --arch=x86_64 flatpak-build app.localflix.LocalFlix org.freedesktop.Platform org.freedesktop.Platform 23.08
+          flatpak build-init --arch=x86_64 flatpak-build app.localflix.LocalFlix org.freedesktop.Platform org.freedesktop.Platform 24.08
 
           mkdir -p flatpak-build/files/bin
           mkdir -p flatpak-build/files/lib/localflix
           mkdir -p flatpak-build/files/share/applications
           mkdir -p flatpak-build/files/share/icons/hicolor/512x512/apps
 
-          # Copiar binários e ícones
+          # Copiar binários e ícone (exatamente 512x512 para cumprir a validação do Flatpak)
           cp -r build/linux/x64/release/bundle/* flatpak-build/files/lib/localflix/
           chmod +x flatpak-build/files/lib/localflix/localflix
-          cp assets/icon/app_icon.png flatpak-build/files/share/icons/hicolor/512x512/apps/app.localflix.LocalFlix.png
+          if [ -f assets/icon/app_icon_512.png ]; then
+            cp assets/icon/app_icon_512.png flatpak-build/files/share/icons/hicolor/512x512/apps/app.localflix.LocalFlix.png
+          else
+            ffmpeg -y -i assets/icon/app_icon.png -vf scale=512:512 flatpak-build/files/share/icons/hicolor/512x512/apps/app.localflix.LocalFlix.png
+          fi
 
           # Script de execução
           cat << 'EOF' > flatpak-build/files/bin/localflix
