@@ -1,5 +1,5 @@
 import 'dart:ui';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../controllers/audio_equalizer_controller.dart';
 import '../../utils/theme.dart';
 
@@ -32,7 +32,7 @@ class AudioEqualizerSheet extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
             decoration: BoxDecoration(
-              color: const Color(0xFF14141E).withOpacity(0.92),
+              color: const Color(0xFF14141E).withValues(alpha: 0.92),
               borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
               border: Border.all(color: Colors.white12),
             ),
@@ -50,7 +50,7 @@ class AudioEqualizerSheet extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: AppTheme.accentCyan.withOpacity(0.15),
+                              color: AppTheme.accentCyan.withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: const Icon(Icons.graphic_eq_rounded, color: AppTheme.accentCyan, size: 22),
@@ -72,7 +72,7 @@ class AudioEqualizerSheet extends StatelessWidget {
                         ],
                       ),
                       Switch(
-                        activeColor: AppTheme.accentCyan,
+                        activeThumbColor: AppTheme.accentCyan,
                         value: eq.enabled,
                         onChanged: (val) => eq.setEnabled(val),
                       ),

@@ -1,5 +1,5 @@
 import 'dart:ui';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
 import '../../controllers/bookmark_controller.dart';
@@ -9,7 +9,6 @@ import '../../models/media_type.dart';
 import '../../models/playback_state_model.dart';
 import '../../utils/formatters.dart';
 import '../../utils/theme.dart';
-import '../../widgets/tv_focusable.dart';
 import '../common/sleep_timer_sheet.dart';
 import 'bookmarks_sheet.dart';
 import 'cast_device_sheet.dart';
@@ -164,7 +163,14 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
     final subtitleController = videoService.subtitleController;
     final screenWidth = MediaQuery.of(context).size.width;
 
-    return Scaffold(
+    return PopScope(
+      canPop: true,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) {
+          widget.videoController.disposeCurrent();
+        }
+      },
+      child: Scaffold(
       backgroundColor: Colors.black,
       body: Focus(
         autofocus: true,
@@ -207,7 +213,7 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
                 // Brightness simulated overlay
                 if (_brightnessFeedback < 1.0)
                   Container(
-                    color: Colors.black.withOpacity(1.0 - _brightnessFeedback),
+                    color: Colors.black.withValues(alpha: 1.0 - _brightnessFeedback),
                   ),
 
                 // Subtitles Overlay
@@ -224,9 +230,9 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
                           decoration: BoxDecoration(
-                            color: Colors.black.withOpacity(0.65),
+                            color: Colors.black.withValues(alpha: 0.65),
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: Colors.white.withOpacity(0.15)),
+                            border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -296,9 +302,9 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                               decoration: BoxDecoration(
-                                color: Colors.black.withOpacity(0.6),
+                                color: Colors.black.withValues(alpha: 0.6),
                                 borderRadius: BorderRadius.circular(30),
-                                border: Border.all(color: AppTheme.accentCyan.withOpacity(0.5)),
+                                border: Border.all(color: AppTheme.accentCyan.withValues(alpha: 0.5)),
                               ),
                               child: const Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -340,7 +346,7 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
                                   begin: Alignment.topCenter,
                                   end: Alignment.bottomCenter,
                                   colors: [
-                                    Colors.black.withOpacity(0.85),
+                                    Colors.black.withValues(alpha: 0.85),
                                     Colors.transparent,
                                   ],
                                 ),
@@ -358,7 +364,7 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
                                   begin: Alignment.bottomCenter,
                                   end: Alignment.topCenter,
                                   colors: [
-                                    Colors.black.withOpacity(0.9),
+                                    Colors.black.withValues(alpha: 0.9),
                                     Colors.transparent,
                                   ],
                                 ),
@@ -392,6 +398,7 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
         },
       ),
       ),
+    ),
     );
   }
 
@@ -407,7 +414,7 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
-            color: Colors.black.withOpacity(0.7),
+            color: Colors.black.withValues(alpha: 0.7),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: Colors.white24),
           ),
@@ -516,8 +523,8 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppTheme.primaryRed.withOpacity(0.12),
-                border: Border.all(color: AppTheme.primaryRed.withOpacity(0.2)),
+                color: AppTheme.primaryRed.withValues(alpha: 0.12),
+                border: Border.all(color: AppTheme.primaryRed.withValues(alpha: 0.2)),
               ),
               child: const Icon(Icons.play_circle_fill_rounded, size: 72, color: AppTheme.primaryRed),
             ),
@@ -604,7 +611,7 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
                     service.liveSubtitle!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 11),
+                    style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 11),
                   ),
                 ],
               ],
@@ -617,9 +624,9 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
               decoration: BoxDecoration(
-                color: Colors.greenAccent.withOpacity(0.12),
+                color: Colors.greenAccent.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.greenAccent.withOpacity(0.5)),
+                border: Border.all(color: Colors.greenAccent.withValues(alpha: 0.5)),
               ),
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
@@ -648,10 +655,10 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.12),
+                color: Colors.white.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: service.isStreaming ? AppTheme.accentCyan.withOpacity(0.5) : Colors.white24,
+                  color: service.isStreaming ? AppTheme.accentCyan.withValues(alpha: 0.5) : Colors.white24,
                   width: 1,
                 ),
               ),
@@ -768,7 +775,7 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
             icon: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.12),
+                color: Colors.white.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: Colors.white24),
               ),
@@ -808,7 +815,7 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
           child: Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.12),
+              color: Colors.white.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: Colors.white24),
             ),
@@ -844,7 +851,7 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Colors.black.withOpacity(0.35),
+              color: Colors.black.withValues(alpha: 0.35),
             ),
             child: const Icon(Icons.replay_10_rounded, color: Colors.white, size: 38),
           ),
@@ -858,10 +865,10 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppTheme.primaryRed.withOpacity(0.9),
+              color: AppTheme.primaryRed.withValues(alpha: 0.9),
               boxShadow: [
                 BoxShadow(
-                  color: AppTheme.primaryRed.withOpacity(0.4),
+                  color: AppTheme.primaryRed.withValues(alpha: 0.4),
                   blurRadius: 24,
                   spreadRadius: 2,
                 ),
@@ -883,7 +890,7 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Colors.black.withOpacity(0.35),
+              color: Colors.black.withValues(alpha: 0.35),
             ),
             child: const Icon(Icons.forward_10_rounded, color: Colors.white, size: 38),
           ),
@@ -966,7 +973,7 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
             margin: const EdgeInsets.only(top: 4, bottom: 2),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.06),
+              color: Colors.white.withValues(alpha: 0.06),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Row(
@@ -976,7 +983,7 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
                 const SizedBox(width: 6),
                 Text(
                   '[A] Selecionar  •  [B] Voltar  •  [X] Play/Pause  •  [L1/R1] ±10s  •  [Y] Qualidade  •  [↑/↓] Volume',
-                  style: TextStyle(color: Colors.white.withOpacity(0.65), fontSize: 10, fontWeight: FontWeight.w600),
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 10, fontWeight: FontWeight.w600),
                 ),
               ],
             ),

@@ -91,6 +91,12 @@ class StatsHistoryController extends ChangeNotifier {
     await _saveToStorage();
   }
 
+  Future<void> resetStats() async {
+    _stats = const PlaybackStats();
+    notifyListeners();
+    await _saveToStorage();
+  }
+
   Future<void> _saveToStorage() async {
     try {
       final prefs = await SharedPreferences.getInstance();

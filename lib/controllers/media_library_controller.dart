@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
@@ -404,7 +403,7 @@ class MediaLibraryController extends ChangeNotifier {
             releaseYear: DateTime.now().year,
             synopsis: 'Arquivo de vídeo local importado: ${p.basename(path)}',
           );
-          await addMovie(movie);
+          _movies.insert(0, movie);
           count++;
           break;
 
@@ -486,16 +485,14 @@ class MediaLibraryController extends ChangeNotifier {
             fileSizeBytes: size,
             dateAdded: DateTime.now(),
           );
-          await addSong(song);
+          _songs.insert(0, song);
           count++;
           break;
       }
     }
 
-    if (type == MediaType.series) {
-      notifyListeners();
-      await _saveToStorage();
-    }
+    notifyListeners();
+    await _saveToStorage();
 
     return count;
   }
@@ -576,7 +573,7 @@ class MediaLibraryController extends ChangeNotifier {
         dateAdded: DateTime.now().subtract(const Duration(days: 4)),
         isFavorite: true,
         seasons: [
-          SeasonModel(
+          const SeasonModel(
             seasonNumber: 1,
             title: 'Temporada 1',
             episodes: [
@@ -587,8 +584,8 @@ class MediaLibraryController extends ChangeNotifier {
                 episodeNumber: 1,
                 title: 'O Primeiro Byte',
                 filePath: 'assets/sample/sample_video.mp4',
-                duration: const Duration(minutes: 52),
-                lastPosition: const Duration(minutes: 52),
+                duration: Duration(minutes: 52),
+                lastPosition: Duration(minutes: 52),
                 synopsis: 'Um ataque hacker inédito paralisa o sistema financeiro da capital.',
               ),
               EpisodeModel(
@@ -598,8 +595,8 @@ class MediaLibraryController extends ChangeNotifier {
                 episodeNumber: 2,
                 title: 'Protocolo Fantasma',
                 filePath: 'assets/sample/sample_video.mp4',
-                duration: const Duration(minutes: 48),
-                lastPosition: const Duration(minutes: 18),
+                duration: Duration(minutes: 48),
+                lastPosition: Duration(minutes: 18),
                 synopsis: 'A equipe descobre rastros digitais que apontam para dentro da própria corporação.',
               ),
               EpisodeModel(
@@ -609,7 +606,7 @@ class MediaLibraryController extends ChangeNotifier {
                 episodeNumber: 3,
                 title: 'Chave Criptográfica',
                 filePath: 'assets/sample/sample_video.mp4',
-                duration: const Duration(minutes: 50),
+                duration: Duration(minutes: 50),
                 lastPosition: Duration.zero,
                 synopsis: 'Uma corrida contra o tempo para decifrar a chave mestre antes do próximo ataque.',
               ),
@@ -625,7 +622,7 @@ class MediaLibraryController extends ChangeNotifier {
         synopsis: 'A tripulação da nave Orion viaja para os confins do universo em busca de um novo lar.',
         dateAdded: DateTime.now().subtract(const Duration(days: 8)),
         seasons: [
-          SeasonModel(
+          const SeasonModel(
             seasonNumber: 1,
             title: 'Temporada 1',
             episodes: [
@@ -636,7 +633,7 @@ class MediaLibraryController extends ChangeNotifier {
                 episodeNumber: 1,
                 title: 'Decolagem Silenciosa',
                 filePath: 'assets/sample/sample_video.mp4',
-                duration: const Duration(minutes: 60),
+                duration: Duration(minutes: 60),
                 lastPosition: Duration.zero,
                 synopsis: 'A despedida da Terra rumo ao desconhecido interestelar.',
               ),

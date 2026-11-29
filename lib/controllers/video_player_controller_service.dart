@@ -261,6 +261,11 @@ class VideoPlayerControllerService extends ChangeNotifier {
       );
     } catch (e) {
       debugPrint('Falha ao inicializar player nativo ($e). Ativando modo de simulação.');
+      try {
+        _videoPlayerController?.removeListener(_onVideoControllerUpdate);
+        _videoPlayerController?.dispose();
+      } catch (_) {}
+      _videoPlayerController = null;
       _enableSimulatedMode(initialPosition);
     } finally {
       notifyListeners();
@@ -283,7 +288,7 @@ class VideoPlayerControllerService extends ChangeNotifier {
 
   void _enableSimulatedMode(Duration initialPosition) {
     _isSimulatedMode = true;
-    final totalDuration = const Duration(minutes: 45);
+    const totalDuration = Duration(minutes: 45);
     _playbackState = _playbackState.copyWith(
       status: PlayerStatus.playing,
       duration: totalDuration,

@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../controllers/media_library_controller.dart';
 import '../../controllers/video_player_controller_service.dart';
 import '../../models/movie_model.dart';
@@ -60,7 +60,7 @@ class MovieDetailView extends StatelessWidget {
                         child: Icon(
                           Icons.movie_creation_outlined,
                           size: 90,
-                          color: Colors.white.withOpacity(0.15),
+                          color: Colors.white.withValues(alpha: 0.15),
                         ),
                       ),
                     ),
@@ -75,7 +75,7 @@ class MovieDetailView extends StatelessWidget {
                         gradient: LinearGradient(
                           colors: [
                             Colors.transparent,
-                            AppTheme.darkBackground.withOpacity(0.8),
+                            AppTheme.darkBackground.withValues(alpha: 0.8),
                             AppTheme.darkBackground,
                           ],
                           begin: Alignment.topCenter,
@@ -258,7 +258,7 @@ class MovieDetailView extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: isRed ? AppTheme.primaryRed.withOpacity(0.2) : Colors.white10,
+        color: isRed ? AppTheme.primaryRed.withValues(alpha: 0.2) : Colors.white10,
         borderRadius: BorderRadius.circular(4),
         border: isRed ? Border.all(color: AppTheme.primaryRed, width: 0.5) : null,
       ),

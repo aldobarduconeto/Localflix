@@ -82,12 +82,12 @@ class SongModel {
       album: json['album'] as String? ?? 'Álbum Desconhecido',
       filePath: json['filePath'] as String,
       coverArtPath: json['coverArtPath'] as String?,
-      duration: Duration(milliseconds: json['durationMs'] as int? ?? 0),
+      duration: Duration(milliseconds: (json['durationMs'] as num?)?.toInt() ?? 0),
       genre: json['genre'] as String? ?? 'Música',
-      year: json['year'] as int?,
-      fileSizeBytes: json['fileSizeBytes'] as int?,
+      year: (json['year'] as num?)?.toInt(),
+      fileSizeBytes: (json['fileSizeBytes'] as num?)?.toInt(),
       dateAdded: json['dateAdded'] != null
-          ? DateTime.parse(json['dateAdded'] as String)
+          ? (DateTime.tryParse(json['dateAdded'] as String) ?? DateTime.now())
           : DateTime.now(),
       isFavorite: json['isFavorite'] as bool? ?? false,
     );
@@ -136,7 +136,7 @@ class PlaylistModel {
       name: json['name'] as String,
       songIds: (json['songIds'] as List<dynamic>? ?? []).cast<String>(),
       createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'] as String)
+          ? (DateTime.tryParse(json['createdAt'] as String) ?? DateTime.now())
           : DateTime.now(),
     );
   }

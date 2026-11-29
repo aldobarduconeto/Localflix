@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SubtitleItem {
   final int index;
@@ -54,8 +54,8 @@ class SubtitleSettings {
     return {
       'isEnabled': isEnabled,
       'fontSize': fontSize,
-      'textColor': textColor.value,
-      'backgroundColor': backgroundColor.value,
+      'textColor': textColor.toARGB32(),
+      'backgroundColor': backgroundColor.toARGB32(),
       'syncOffsetMs': syncOffsetMs,
     };
   }

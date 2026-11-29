@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 
 class AppReleaseModel {
   final String tagName;
@@ -28,8 +29,12 @@ class AppReleaseModel {
       final tagParts = cleanTag.split('.').map((e) => int.tryParse(e) ?? 0).toList();
       final currentParts = cleanCurrent.split('.').map((e) => int.tryParse(e) ?? 0).toList();
 
-      while (tagParts.length < 3) tagParts.add(0);
-      while (currentParts.length < 3) currentParts.add(0);
+      while (tagParts.length < 3) {
+        tagParts.add(0);
+      }
+      while (currentParts.length < 3) {
+        currentParts.add(0);
+      }
 
       for (int i = 0; i < 3; i++) {
         if (tagParts[i] > currentParts[i]) return true;
@@ -55,32 +60,34 @@ class AppReleaseModel {
     int foundSize = 0;
 
     // Detecta o arquivo de instalação adequado para o sistema operacional ativo
-    for (final a in assets) {
-      final aMap = a as Map<String, dynamic>;
-      final aName = (aMap['name'] as String? ?? '').toLowerCase();
-      final browserUrl = aMap['browser_download_url'] as String?;
-      final size = aMap['size'] as int? ?? 0;
+    if (!kIsWeb) {
+      for (final a in assets) {
+        if (a is! Map) continue;
+        final aName = (a['name'] as String? ?? '').toLowerCase();
+        final browserUrl = a['browser_download_url'] as String?;
+        final size = (a['size'] as num?)?.toInt() ?? 0;
 
-      if (Platform.isAndroid && aName.endsWith('.apk')) {
-        foundUrl = browserUrl;
-        foundName = aMap['name'] as String?;
-        foundSize = size;
-        break;
-      } else if (Platform.isWindows && (aName.endsWith('.exe') || aName.endsWith('.msi'))) {
-        foundUrl = browserUrl;
-        foundName = aMap['name'] as String?;
-        foundSize = size;
-        break;
-      } else if (Platform.isMacOS && aName.endsWith('.dmg')) {
-        foundUrl = browserUrl;
-        foundName = aMap['name'] as String?;
-        foundSize = size;
-        break;
-      } else if (Platform.isLinux && aName.endsWith('.deb')) {
-        foundUrl = browserUrl;
-        foundName = aMap['name'] as String?;
-        foundSize = size;
-        break;
+        if (Platform.isAndroid && aName.endsWith('.apk')) {
+          foundUrl = browserUrl;
+          foundName = a['name'] as String?;
+          foundSize = size;
+          break;
+        } else if (Platform.isWindows && (aName.endsWith('.exe') || aName.endsWith('.msi'))) {
+          foundUrl = browserUrl;
+          foundName = a['name'] as String?;
+          foundSize = size;
+          break;
+        } else if (Platform.isMacOS && aName.endsWith('.dmg')) {
+          foundUrl = browserUrl;
+          foundName = a['name'] as String?;
+          foundSize = size;
+          break;
+        } else if (Platform.isLinux && aName.endsWith('.deb')) {
+          foundUrl = browserUrl;
+          foundName = a['name'] as String?;
+          foundSize = size;
+          break;
+        }
       }
     }
 

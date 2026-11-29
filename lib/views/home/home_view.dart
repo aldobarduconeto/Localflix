@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../controllers/app_update_controller.dart';
 import '../../controllers/audio_equalizer_controller.dart';
 import '../../controllers/audio_player_controller_service.dart';
@@ -177,9 +177,9 @@ class _HomeViewState extends State<HomeView> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: AppTheme.accentCyan.withOpacity(0.12),
+                          color: AppTheme.accentCyan.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppTheme.accentCyan.withOpacity(0.4)),
+                          border: Border.all(color: AppTheme.accentCyan.withValues(alpha: 0.4)),
                         ),
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
@@ -359,7 +359,7 @@ class _HomeViewState extends State<HomeView> {
       decoration: BoxDecoration(
         color: const Color(0xFF13131A),
         border: Border(
-          right: BorderSide(color: Colors.white.withOpacity(0.08), width: 1),
+          right: BorderSide(color: Colors.white.withValues(alpha: 0.08), width: 1),
         ),
       ),
       child: Column(
@@ -375,9 +375,9 @@ class _HomeViewState extends State<HomeView> {
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   decoration: BoxDecoration(
-                    color: _currentIndex == i ? AppTheme.primaryRed.withOpacity(0.18) : Colors.transparent,
+                    color: _currentIndex == i ? AppTheme.primaryRed.withValues(alpha: 0.18) : Colors.transparent,
                     borderRadius: BorderRadius.circular(14),
-                    border: _currentIndex == i ? Border.all(color: AppTheme.primaryRed.withOpacity(0.6)) : null,
+                    border: _currentIndex == i ? Border.all(color: AppTheme.primaryRed.withValues(alpha: 0.6)) : null,
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -426,7 +426,7 @@ class _HomeViewState extends State<HomeView> {
               child: Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.05),
+                  color: Colors.white.withValues(alpha: 0.05),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(Icons.settings_outlined, color: Colors.white70, size: 22),
@@ -479,7 +479,7 @@ class _HomeViewState extends State<HomeView> {
 
                 const SizedBox(height: 16),
 
-                // --- SEÇÃO: CANAIS AO VIVO EM DESTAQUE (Pluto TV, Runtime, Plex) ---
+                // --- SEÇÃO: CANAIS AO VIVO EM DESTAQUE (Pluto TV, Runtime, Plex, Tubi TV) ---
                 _buildSectionHeader(
                   context,
                   title: 'Canais Ao Vivo 24h (Sem Login)',
@@ -519,7 +519,7 @@ class _HomeViewState extends State<HomeView> {
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
                               colors: [
-                                _getProviderColor(ch.provider).withOpacity(0.25),
+                                _getProviderColor(ch.provider).withValues(alpha: 0.25),
                                 const Color(0xFF1B1B26),
                               ],
                               begin: Alignment.topLeft,
@@ -527,7 +527,7 @@ class _HomeViewState extends State<HomeView> {
                             ),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                              color: _getProviderColor(ch.provider).withOpacity(0.4),
+                              color: _getProviderColor(ch.provider).withValues(alpha: 0.4),
                               width: 1,
                             ),
                           ),
@@ -783,7 +783,7 @@ class _HomeViewState extends State<HomeView> {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.5),
+            color: Colors.black.withValues(alpha: 0.5),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -797,7 +797,7 @@ class _HomeViewState extends State<HomeView> {
             child: Icon(
               Icons.play_circle_fill_rounded,
               size: 200,
-              color: Colors.white.withOpacity(0.08),
+              color: Colors.white.withValues(alpha: 0.08),
             ),
           ),
           if (heroItem.posterUrl != null && heroItem.posterUrl!.isNotEmpty)
@@ -919,7 +919,7 @@ class _HomeViewState extends State<HomeView> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
-                    color: AppTheme.accentCyan.withOpacity(0.2),
+                    color: AppTheme.accentCyan.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(4),
                     border: Border.all(color: AppTheme.accentCyan, width: 0.5),
                   ),
@@ -951,7 +951,7 @@ class _HomeViewState extends State<HomeView> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.2),
+        color: color.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(label, style: TextStyle(color: color, fontSize: 9, fontWeight: FontWeight.bold)),
@@ -966,6 +966,8 @@ class _HomeViewState extends State<HomeView> {
         return AppTheme.accentCyan;
       case StreamProvider.plexTv:
         return const Color(0xFFE5A00D);
+      case StreamProvider.tubiTv:
+        return const Color(0xFFFA3200);
     }
   }
 }

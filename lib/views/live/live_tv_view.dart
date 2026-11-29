@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../controllers/live_tv_controller.dart';
 import '../../controllers/video_player_controller_service.dart';
 import '../../models/live_channel_model.dart';
@@ -67,6 +67,14 @@ class LiveTvView extends StatelessWidget {
                         icon: Icons.video_collection_outlined,
                         onTap: () => liveController.setSelectedProvider(StreamProvider.plexTv),
                       ),
+                      const SizedBox(width: 8),
+                      _buildProviderFilterChip(
+                        label: 'Tubi TV',
+                        isSelected: selectedProvider == StreamProvider.tubiTv,
+                        color: const Color(0xFFFA3200),
+                        icon: Icons.movie_filter_outlined,
+                        onTap: () => liveController.setSelectedProvider(StreamProvider.tubiTv),
+                      ),
                     ],
                   ),
                 ),
@@ -107,18 +115,18 @@ class LiveTvView extends StatelessWidget {
               // --- CHANNELS LIST / GRID ---
               Expanded(
                 child: channels.isEmpty
-                    ? Center(
+                    ? const Center(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.tv_off_rounded, size: 60, color: Colors.white24),
-                            const SizedBox(height: 12),
-                            const Text(
+                            Icon(Icons.tv_off_rounded, size: 60, color: Colors.white24),
+                            SizedBox(height: 12),
+                            Text(
                               'Nenhum canal encontrado nesta categoria',
                               style: TextStyle(color: Colors.white70, fontSize: 16, fontWeight: FontWeight.bold),
                             ),
-                            const SizedBox(height: 6),
-                            const Text(
+                            SizedBox(height: 6),
+                            Text(
                               'Tente alterar os filtros de provedor ou categoria.',
                               style: TextStyle(color: Colors.white38, fontSize: 13),
                             ),
@@ -163,10 +171,10 @@ class LiveTvView extends StatelessWidget {
                                       width: 54,
                                       height: 54,
                                       decoration: BoxDecoration(
-                                        color: _getProviderColor(ch.provider).withOpacity(0.15),
+                                        color: _getProviderColor(ch.provider).withValues(alpha: 0.15),
                                         borderRadius: BorderRadius.circular(10),
                                         border: Border.all(
-                                          color: _getProviderColor(ch.provider).withOpacity(0.4),
+                                          color: _getProviderColor(ch.provider).withValues(alpha: 0.4),
                                           width: 1.5,
                                         ),
                                       ),
@@ -264,7 +272,7 @@ class LiveTvView extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? color.withOpacity(0.2) : AppTheme.cardBackground,
+          color: isSelected ? color.withValues(alpha: 0.2) : AppTheme.cardBackground,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: isSelected ? color : Colors.white12,
@@ -296,9 +304,9 @@ class LiveTvView extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.2),
+        color: color.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: color.withOpacity(0.6), width: 0.8),
+        border: Border.all(color: color.withValues(alpha: 0.6), width: 0.8),
       ),
       child: Text(
         label,
@@ -340,6 +348,8 @@ class LiveTvView extends StatelessWidget {
         return AppTheme.accentCyan;
       case StreamProvider.plexTv:
         return const Color(0xFFE5A00D);
+      case StreamProvider.tubiTv:
+        return const Color(0xFFFA3200);
     }
   }
 }

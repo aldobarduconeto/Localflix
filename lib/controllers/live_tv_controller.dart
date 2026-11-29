@@ -116,7 +116,7 @@ class LiveTvController extends ChangeNotifier {
   void _loadChannelsCatalog() {
     final defaultChannels = [
       // === RUNTIME TV (Free FAST Streams) ===
-      LiveChannelModel(
+      const LiveChannelModel(
         id: 'runtime_main',
         name: 'Runtime TV Ao Vivo',
         provider: StreamProvider.runtimeTv,
@@ -125,7 +125,7 @@ class LiveTvController extends ChangeNotifier {
         currentProgram: 'Cinema Runtime: Os Grandes Sucessos',
         description: 'O melhor do cinema mundial 24h sem necessidade de cadastro ou login.',
       ),
-      LiveChannelModel(
+      const LiveChannelModel(
         id: 'runtime_action',
         name: 'Runtime Ação',
         provider: StreamProvider.runtimeTv,
@@ -134,7 +134,7 @@ class LiveTvController extends ChangeNotifier {
         currentProgram: 'Adrenalina Pura: Missão de Resgate',
         description: 'Filmes explosivos, perseguições e artes marciais sem parar.',
       ),
-      LiveChannelModel(
+      const LiveChannelModel(
         id: 'runtime_comedy',
         name: 'Runtime Comédia',
         provider: StreamProvider.runtimeTv,
@@ -143,7 +143,7 @@ class LiveTvController extends ChangeNotifier {
         currentProgram: 'Rindo Alto: Comédias Clássicas e Modernas',
         description: 'Gargalhadas garantidas com os melhores filmes de comédia.',
       ),
-      LiveChannelModel(
+      const LiveChannelModel(
         id: 'runtime_series',
         name: 'Runtime Séries',
         provider: StreamProvider.runtimeTv,
@@ -152,7 +152,7 @@ class LiveTvController extends ChangeNotifier {
         currentProgram: 'Maratona: Séries de Investigação Policial',
         description: 'Episódios completos e maratonas das melhores séries.',
       ),
-      LiveChannelModel(
+      const LiveChannelModel(
         id: 'runtime_thriller',
         name: 'Runtime Thriller & Terror',
         provider: StreamProvider.runtimeTv,
@@ -161,7 +161,7 @@ class LiveTvController extends ChangeNotifier {
         currentProgram: 'Noite de Pânico: Mistério Sobrenatural',
         description: 'Suspense psicológico, mistério e terror 24 horas.',
       ),
-      LiveChannelModel(
+      const LiveChannelModel(
         id: 'runtime_classics',
         name: 'Runtime Clássicos',
         provider: StreamProvider.runtimeTv,
@@ -170,7 +170,7 @@ class LiveTvController extends ChangeNotifier {
         currentProgram: 'A Era de Ouro do Cinema',
         description: 'Grandes obras-primas que marcaram a história do cinema.',
       ),
-      LiveChannelModel(
+      const LiveChannelModel(
         id: 'runtime_family',
         name: 'Runtime Família',
         provider: StreamProvider.runtimeTv,
@@ -181,7 +181,7 @@ class LiveTvController extends ChangeNotifier {
       ),
 
       // === PLUTO TV (Free FAST Streams) ===
-      LiveChannelModel(
+      const LiveChannelModel(
         id: 'pluto_cine_sucessos',
         name: 'Pluto TV Cine Sucessos',
         provider: StreamProvider.plutoTv,
@@ -190,7 +190,7 @@ class LiveTvController extends ChangeNotifier {
         currentProgram: 'Blockbuster: Superproduções de Hollywood',
         description: 'Os filmes mais aclamados e premiados do cinema internacional.',
       ),
-      LiveChannelModel(
+      const LiveChannelModel(
         id: 'pluto_cine_acao',
         name: 'Pluto TV Cine Ação',
         provider: StreamProvider.plutoTv,
@@ -199,7 +199,7 @@ class LiveTvController extends ChangeNotifier {
         currentProgram: 'Zona de Combate: Tiros e Velocidade',
         description: 'Muita adrenalina com os maiores astros da ação.',
       ),
-      LiveChannelModel(
+      const LiveChannelModel(
         id: 'pluto_series',
         name: 'Pluto TV Séries',
         provider: StreamProvider.plutoTv,
@@ -208,7 +208,7 @@ class LiveTvController extends ChangeNotifier {
         currentProgram: 'Temporada Completa: Mistérios sem Fim',
         description: 'Séries aclamadas de drama, suspense e aventura.',
       ),
-      LiveChannelModel(
+      const LiveChannelModel(
         id: 'pluto_anime',
         name: 'Pluto TV Anime',
         provider: StreamProvider.plutoTv,
@@ -217,7 +217,7 @@ class LiveTvController extends ChangeNotifier {
         currentProgram: 'Batalha Ninja: Sagas Épicas',
         description: 'Os melhores animes clássicos e modernos dublados.',
       ),
-      LiveChannelModel(
+      const LiveChannelModel(
         id: 'pluto_terror',
         name: 'Pluto TV Cine Terror',
         provider: StreamProvider.plutoTv,
@@ -226,7 +226,7 @@ class LiveTvController extends ChangeNotifier {
         currentProgram: 'Pesadelo Noturno: Histórias Macabras',
         description: 'Sustos e tensão para os fãs de filmes de terror.',
       ),
-      LiveChannelModel(
+      const LiveChannelModel(
         id: 'pluto_comedy',
         name: 'Pluto TV Cine Comédia',
         provider: StreamProvider.plutoTv,
@@ -235,7 +235,7 @@ class LiveTvController extends ChangeNotifier {
         currentProgram: 'Festival do Riso: Melhores Piadas',
         description: 'Comédias românticas e pastelões para descontrair.',
       ),
-      LiveChannelModel(
+      const LiveChannelModel(
         id: 'pluto_documentarios',
         name: 'Pluto TV Documentários',
         provider: StreamProvider.plutoTv,
@@ -246,7 +246,7 @@ class LiveTvController extends ChangeNotifier {
       ),
 
       // === PLEX TV (Free FAST Streams) ===
-      LiveChannelModel(
+      const LiveChannelModel(
         id: 'plex_cine_drama',
         name: 'Plex Cine Drama & Emoção',
         provider: StreamProvider.plexTv,
@@ -255,7 +255,7 @@ class LiveTvController extends ChangeNotifier {
         currentProgram: 'Histórias Marcantes: Dramas Vencedores',
         description: 'O melhor catálogo gratuito de cinema dramático do Plex.',
       ),
-      LiveChannelModel(
+      const LiveChannelModel(
         id: 'plex_acao_total',
         name: 'Plex Ação Total',
         provider: StreamProvider.plexTv,
@@ -264,7 +264,7 @@ class LiveTvController extends ChangeNotifier {
         currentProgram: 'Força Máxima: Operações Táticas',
         description: 'Canal de ação sem intervalos do Plex TV.',
       ),
-      LiveChannelModel(
+      const LiveChannelModel(
         id: 'plex_scifi',
         name: 'Plex Sci-Fi & Fantasia',
         provider: StreamProvider.plexTv,
@@ -273,7 +273,7 @@ class LiveTvController extends ChangeNotifier {
         currentProgram: 'Além das Estrelas: Futuro Cibernético',
         description: 'Ficção científica, alienígenas e viagens no tempo.',
       ),
-      LiveChannelModel(
+      const LiveChannelModel(
         id: 'plex_series',
         name: 'Plex Séries & Mistério',
         provider: StreamProvider.plexTv,
@@ -282,7 +282,7 @@ class LiveTvController extends ChangeNotifier {
         currentProgram: 'Crimes Misteriosos: Arquivos Não Resolvidos',
         description: 'Séries de investigação do Plex sem custo.',
       ),
-      LiveChannelModel(
+      const LiveChannelModel(
         id: 'plex_docs',
         name: 'Plex Natureza & Docs',
         provider: StreamProvider.plexTv,
@@ -290,6 +290,62 @@ class LiveTvController extends ChangeNotifier {
         streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=4647',
         currentProgram: 'Vida Selvagem: Predadores Oceânicos',
         description: 'Expedições fascinantes pelo mundo natural.',
+      ),
+
+      // === TUBI TV (Global FAST Streams - Sem necessidade de VPN) ===
+      const LiveChannelModel(
+        id: 'tubi_cine_acao',
+        name: 'Tubi TV Cine Ação',
+        provider: StreamProvider.tubiTv,
+        category: 'Ação',
+        streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3058',
+        currentProgram: 'Tubi Ação Explosiva: Linha de Frente',
+        description: 'Transmissão contínua 24h dos melhores filmes de ação e perseguição do Tubi TV.',
+      ),
+      const LiveChannelModel(
+        id: 'tubi_cine_terror',
+        name: 'Tubi TV Terror & Pânico',
+        provider: StreamProvider.tubiTv,
+        category: 'Terror',
+        streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3054',
+        currentProgram: 'Madrugada do Terror: Criaturas da Noite',
+        description: 'Filmes de terror sobrenatural, monstros e suspense psicológico sem intervalos.',
+      ),
+      const LiveChannelModel(
+        id: 'tubi_cine_comedia',
+        name: 'Tubi TV Comédia Total',
+        provider: StreamProvider.tubiTv,
+        category: 'Comédia',
+        streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=6131',
+        currentProgram: 'Tubi Risos: Sucessos do Humor',
+        description: 'Comédias imperdíveis e momentos hilários para animar o seu dia.',
+      ),
+      const LiveChannelModel(
+        id: 'tubi_series_crime',
+        name: 'Tubi TV Séries & Investigação',
+        provider: StreamProvider.tubiTv,
+        category: 'Séries',
+        streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3434',
+        currentProgram: 'Casos Reais: Perícia Criminal',
+        description: 'Séries e investigações forenses detalhadas dos crimes mais chocantes.',
+      ),
+      const LiveChannelModel(
+        id: 'tubi_cine_scifi',
+        name: 'Tubi TV Sci-Fi & Aventura',
+        provider: StreamProvider.tubiTv,
+        category: 'Filmes',
+        streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=2152',
+        currentProgram: 'Odisséia Espacial: Mundos Desconhecidos',
+        description: 'Viagens no tempo, invasões alienígenas e aventuras épicas no espaço.',
+      ),
+      const LiveChannelModel(
+        id: 'tubi_docs',
+        name: 'Tubi TV Natureza & Docs',
+        provider: StreamProvider.tubiTv,
+        category: 'Documentários',
+        streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=4647',
+        currentProgram: 'Planeta Selvagem: Reinos da Natureza',
+        description: 'Grandes documentários de exploração, vida animal e história antiga.',
       ),
     ];
 

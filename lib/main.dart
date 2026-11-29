@@ -1,5 +1,5 @@
 import 'dart:ui';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'controllers/app_update_controller.dart';
 import 'controllers/audio_equalizer_controller.dart';
@@ -33,28 +33,26 @@ void main() async {
     ),
   );
 
-  // Initialize MVC Controllers
+  // Initialize MVC Controllers in parallel for optimal cold startup performance
   final mediaLibraryController = MediaLibraryController();
-  await mediaLibraryController.initialize();
-
   final statsHistoryController = StatsHistoryController();
-  await statsHistoryController.initialize();
-
   final bookmarkController = BookmarkController();
-  await bookmarkController.initialize();
-
   final permissionsController = PermissionsController();
   final subtitleController = SubtitleController();
   final sleepTimerController = SleepTimerController();
   final audioEqualizerController = AudioEqualizerController();
   final castController = CastController();
   final lyricsController = LyricsController();
-
   final liveTvController = LiveTvController();
-  await liveTvController.initialize();
-
   final freeStreamingController = FreeStreamingController();
-  await freeStreamingController.initialize();
+
+  await Future.wait([
+    mediaLibraryController.initialize(),
+    statsHistoryController.initialize(),
+    bookmarkController.initialize(),
+    liveTvController.initialize(),
+    freeStreamingController.initialize(),
+  ]);
 
   final onlineMusicController = OnlineMusicController();
   final tmdbController = TmdbController();

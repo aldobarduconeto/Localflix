@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../controllers/media_library_controller.dart';
 import '../../controllers/video_player_controller_service.dart';
 import '../../models/series_model.dart';
@@ -82,7 +82,7 @@ class _SeriesDetailViewState extends State<SeriesDetailView> {
                             child: Icon(
                               Icons.tv_rounded,
                               size: 90,
-                              color: Colors.white.withOpacity(0.15),
+                              color: Colors.white.withValues(alpha: 0.15),
                             ),
                           ),
                         ),
@@ -92,7 +92,7 @@ class _SeriesDetailViewState extends State<SeriesDetailView> {
                         right: 0,
                         height: 100,
                         child: Container(
-                          decoration: BoxDecoration(
+                          decoration: const BoxDecoration(
                             gradient: LinearGradient(
                               colors: [
                                 Colors.transparent,
@@ -354,7 +354,7 @@ class _SeriesDetailViewState extends State<SeriesDetailView> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: isAccent ? AppTheme.accentCyan.withOpacity(0.2) : Colors.white10,
+        color: isAccent ? AppTheme.accentCyan.withValues(alpha: 0.2) : Colors.white10,
         borderRadius: BorderRadius.circular(4),
         border: isAccent ? Border.all(color: AppTheme.accentCyan, width: 0.5) : null,
       ),

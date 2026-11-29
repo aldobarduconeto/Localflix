@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../controllers/audio_player_controller_service.dart';
 import '../../controllers/online_music_controller.dart';
 import '../../models/online_music_model.dart';
@@ -68,7 +68,7 @@ class _OnlineMusicSearchViewState extends State<OnlineMusicSearchView> {
               decoration: BoxDecoration(
                 color: const Color(0xFF242434),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.white.withOpacity(0.08)),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
               ),
               child: TextField(
                 controller: _searchFieldController,
@@ -152,7 +152,7 @@ class _OnlineMusicSearchViewState extends State<OnlineMusicSearchView> {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF1DB954).withOpacity(0.2), // Spotify Green
+                                    color: const Color(0xFF1DB954).withValues(alpha: 0.2), // Spotify Green
                                     borderRadius: BorderRadius.circular(4),
                                     border: Border.all(color: const Color(0xFF1DB954), width: 0.8),
                                   ),

@@ -1,5 +1,5 @@
 import 'dart:ui';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../controllers/app_update_controller.dart';
 import '../../utils/theme.dart';
 import '../../widgets/tv_focusable.dart';
@@ -33,10 +33,10 @@ class UpdateDialog extends StatelessWidget {
         return BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
           child: Dialog(
-            backgroundColor: const Color(0xFF161622).withOpacity(0.95),
+            backgroundColor: const Color(0xFF161622).withValues(alpha: 0.95),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
-              side: BorderSide(color: AppTheme.accentCyan.withOpacity(0.3), width: 1.2),
+              side: BorderSide(color: AppTheme.accentCyan.withValues(alpha: 0.3), width: 1.2),
             ),
             child: Container(
               padding: const EdgeInsets.all(22),
@@ -51,9 +51,9 @@ class UpdateDialog extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: AppTheme.accentCyan.withOpacity(0.15),
+                          color: AppTheme.accentCyan.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppTheme.accentCyan.withOpacity(0.4)),
+                          border: Border.all(color: AppTheme.accentCyan.withValues(alpha: 0.4)),
                         ),
                         child: const Icon(Icons.system_update_rounded, color: AppTheme.accentCyan, size: 28),
                       ),
@@ -73,9 +73,9 @@ class UpdateDialog extends StatelessWidget {
                             const SizedBox(height: 3),
                             Row(
                               children: [
-                                Text(
+                                const Text(
                                   'v${AppUpdateController.currentVersion}',
-                                  style: const TextStyle(color: Colors.white54, fontSize: 12),
+                                  style: TextStyle(color: Colors.white54, fontSize: 12),
                                 ),
                                 const Padding(
                                   padding: EdgeInsets.symmetric(horizontal: 6),
@@ -84,7 +84,7 @@ class UpdateDialog extends StatelessWidget {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                                   decoration: BoxDecoration(
-                                    color: Colors.greenAccent.withOpacity(0.2),
+                                    color: Colors.greenAccent.withValues(alpha: 0.2),
                                     borderRadius: BorderRadius.circular(4),
                                     border: Border.all(color: Colors.greenAccent, width: 0.8),
                                   ),

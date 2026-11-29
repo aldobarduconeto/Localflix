@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../controllers/audio_player_controller_service.dart';
 import '../../controllers/media_library_controller.dart';
 import '../../controllers/online_music_controller.dart';
@@ -92,18 +92,18 @@ class _MusicViewState extends State<MusicView> with SingleTickerProviderStateMix
         final songs = widget.libraryController.filteredSongs;
 
         if (songs.isEmpty) {
-          return Center(
+          return const Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.music_off_outlined, size: 70, color: Colors.white24),
-                const SizedBox(height: 16),
-                const Text(
+                Icon(Icons.music_off_outlined, size: 70, color: Colors.white24),
+                SizedBox(height: 16),
+                Text(
                   'Nenhuma música local encontrada',
                   style: TextStyle(fontSize: 18, color: Colors.white70, fontWeight: FontWeight.bold),
                 ),
-                const SizedBox(height: 8),
-                const Text(
+                SizedBox(height: 8),
+                Text(
                   'Importe arquivos MP3, FLAC ou WAV pelo botão (+).',
                   style: TextStyle(fontSize: 14, color: Colors.white38),
                 ),
@@ -187,7 +187,7 @@ class _MusicViewState extends State<MusicView> with SingleTickerProviderStateMix
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: isCurrent ? AppTheme.accentCyan.withOpacity(0.2) : AppTheme.cardBackground,
+                          color: isCurrent ? AppTheme.accentCyan.withValues(alpha: 0.2) : AppTheme.cardBackground,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Icon(

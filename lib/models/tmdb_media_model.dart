@@ -47,7 +47,7 @@ class TmdbMediaModel {
     final vote = (json['vote_average'] as num?)?.toDouble() ?? 0.0;
 
     return TmdbMediaModel(
-      id: json['id'] as int? ?? 0,
+      id: (json['id'] as num?)?.toInt() ?? 0,
       title: title,
       originalTitle: origTitle,
       posterPath: json['poster_path'] as String?,

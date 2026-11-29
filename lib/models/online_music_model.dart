@@ -68,8 +68,8 @@ class OnlineTrackModel {
       coverUrl: json['coverUrl'] as String? ?? (json['album'] is Map ? json['album']['cover_medium'] ?? '' : ''),
       streamUrl: json['streamUrl'] as String? ?? (json['preview'] as String? ?? ''),
       duration: Duration(
-        seconds: json['duration'] is int ? json['duration'] as int : 0,
-        milliseconds: json['durationMs'] is int ? json['durationMs'] as int : 0,
+        seconds: (json['duration'] as num?)?.toInt() ?? 0,
+        milliseconds: (json['durationMs'] as num?)?.toInt() ?? 0,
       ),
       source: json['source'] as String? ?? 'Spotify Hits',
       isFavorite: json['isFavorite'] as bool? ?? false,

@@ -36,10 +36,10 @@ class FreeEpisodeModel {
   factory FreeEpisodeModel.fromJson(Map<String, dynamic> json) {
     return FreeEpisodeModel(
       id: json['id'] as String,
-      episodeNumber: json['episodeNumber'] as int? ?? 1,
+      episodeNumber: (json['episodeNumber'] as num?)?.toInt() ?? 1,
       title: json['title'] as String,
       streamUrl: json['streamUrl'] as String,
-      duration: Duration(milliseconds: json['durationMs'] as int? ?? 0),
+      duration: Duration(milliseconds: (json['durationMs'] as num?)?.toInt() ?? 0),
       synopsis: json['synopsis'] as String? ?? 'Sem sinopse disponível.',
     );
   }
@@ -138,8 +138,8 @@ class FreeStreamingModel {
       streamUrl: json['streamUrl'] as String,
       posterUrl: json['posterUrl'] as String?,
       genre: json['genre'] as String? ?? 'Geral',
-      releaseYear: json['releaseYear'] as int? ?? 2023,
-      duration: Duration(milliseconds: json['durationMs'] as int? ?? 0),
+      releaseYear: (json['releaseYear'] as num?)?.toInt() ?? 2023,
+      duration: Duration(milliseconds: (json['durationMs'] as num?)?.toInt() ?? 0),
       synopsis: json['synopsis'] as String? ?? 'Conteúdo sob demanda gratuito.',
       episodes: (json['episodes'] as List<dynamic>? ?? [])
           .map((e) => FreeEpisodeModel.fromJson(e as Map<String, dynamic>))

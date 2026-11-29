@@ -146,12 +146,13 @@ class AppUpdateController extends ChangeNotifier {
       notifyListeners();
 
       // Executa o instalador baixado
-      if (Platform.isWindows && file.path.endsWith('.exe')) {
+      if (!kIsWeb && Platform.isWindows && file.path.endsWith('.exe')) {
         await Process.start(file.path, []);
         return true;
-      } else if (Platform.isAndroid && file.path.endsWith('.apk')) {
-        // No Android, o sistema abre o instalador de pacote nativo
-        await Process.start('am', ['start', '-a', 'android.intent.action.VIEW', '-d', 'file://${file.path}', '-t', 'application/vnd.android.package-archive']);
+      } else if (!kIsWeb && Platform.isAndroid && file.path.endsWith('.apk')) {
+        try {
+          await Process.start('am', ['start', '-a', 'android.intent.action.VIEW', '-d', 'file://${file.path}', '-t', 'application/vnd.android.package-archive']);
+        } catch (_) {}
         return true;
       }
 

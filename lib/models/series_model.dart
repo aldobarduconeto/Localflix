@@ -78,13 +78,13 @@ class EpisodeModel {
     return EpisodeModel(
       id: json['id'] as String,
       seriesId: json['seriesId'] as String,
-      seasonNumber: json['seasonNumber'] as int? ?? 1,
-      episodeNumber: json['episodeNumber'] as int? ?? 1,
+      seasonNumber: (json['seasonNumber'] as num?)?.toInt() ?? 1,
+      episodeNumber: (json['episodeNumber'] as num?)?.toInt() ?? 1,
       title: json['title'] as String,
       filePath: json['filePath'] as String,
       thumbnailPath: json['thumbnailPath'] as String?,
-      duration: Duration(milliseconds: json['durationMs'] as int? ?? 0),
-      lastPosition: Duration(milliseconds: json['lastPositionMs'] as int? ?? 0),
+      duration: Duration(milliseconds: (json['durationMs'] as num?)?.toInt() ?? 0),
+      lastPosition: Duration(milliseconds: (json['lastPositionMs'] as num?)?.toInt() ?? 0),
       synopsis: json['synopsis'] as String? ?? 'Sem sinopse disponível.',
     );
   }
@@ -110,9 +110,10 @@ class SeasonModel {
   }
 
   factory SeasonModel.fromJson(Map<String, dynamic> json) {
+    final sNum = (json['seasonNumber'] as num?)?.toInt() ?? 1;
     return SeasonModel(
-      seasonNumber: json['seasonNumber'] as int,
-      title: json['title'] as String? ?? 'Temporada ${json['seasonNumber']}',
+      seasonNumber: sNum,
+      title: json['title'] as String? ?? 'Temporada $sNum',
       episodes: (json['episodes'] as List<dynamic>? ?? [])
           .map((e) => EpisodeModel.fromJson(e as Map<String, dynamic>))
           .toList(),
@@ -203,13 +204,13 @@ class SeriesModel {
       title: json['title'] as String,
       posterPath: json['posterPath'] as String?,
       genre: json['genre'] as String? ?? 'Geral',
-      releaseYear: json['releaseYear'] as int? ?? 2024,
+      releaseYear: (json['releaseYear'] as num?)?.toInt() ?? 2024,
       synopsis: json['synopsis'] as String? ?? 'Sem sinopse disponível.',
       seasons: (json['seasons'] as List<dynamic>? ?? [])
           .map((s) => SeasonModel.fromJson(s as Map<String, dynamic>))
           .toList(),
       dateAdded: json['dateAdded'] != null
-          ? DateTime.parse(json['dateAdded'] as String)
+          ? (DateTime.tryParse(json['dateAdded'] as String) ?? DateTime.now())
           : DateTime.now(),
       isFavorite: json['isFavorite'] as bool? ?? false,
     );

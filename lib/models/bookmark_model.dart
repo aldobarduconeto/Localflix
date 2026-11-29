@@ -39,11 +39,11 @@ class MediaBookmark {
         (e) => e.name == json['mediaType'],
         orElse: () => MediaType.movie,
       ),
-      position: Duration(milliseconds: json['positionMs'] as int? ?? 0),
+      position: Duration(milliseconds: (json['positionMs'] as num?)?.toInt() ?? 0),
       title: json['title'] as String? ?? 'Marcador',
       note: json['note'] as String? ?? '',
       createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'] as String)
+          ? (DateTime.tryParse(json['createdAt'] as String) ?? DateTime.now())
           : DateTime.now(),
     );
   }

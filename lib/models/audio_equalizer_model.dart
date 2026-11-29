@@ -16,8 +16,8 @@ class AudioEqualizerBand {
       };
 
   factory AudioEqualizerBand.fromMap(Map<String, dynamic> map) => AudioEqualizerBand(
-        index: map['index'] as int,
-        label: map['label'] as String,
+        index: (map['index'] as num?)?.toInt() ?? 0,
+        label: map['label'] as String? ?? '',
         gain: (map['gain'] as num?)?.toDouble() ?? 0.0,
       );
 }

@@ -2,9 +2,6 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-import '../models/free_streaming_model.dart';
-import '../models/movie_model.dart';
-import '../models/series_model.dart';
 import '../models/tmdb_media_model.dart';
 import 'free_streaming_controller.dart';
 import 'media_library_controller.dart';
@@ -155,12 +152,19 @@ class TmdbController extends ChangeNotifier {
     // Remove extensão
     clean = clean.replaceAll(RegExp(r'\.(mp4|mkv|avi|mov|wmv|flv|webm)$', caseSensitive: false), '');
 
+    // Remove tags compostas que contêm hífens/pontos antes de substituir separadores
+    final compositeNoise = RegExp(
+      r'\b(web[\s\.\-_]*dl|web[\s\.\-_]*rip|pt[\s\.\-_]*br|dvd[\s\.\-_]*rip|bd[\s\.\-_]*rip)\b',
+      caseSensitive: false,
+    );
+    clean = clean.replaceAll(compositeNoise, ' ');
+
     // Substitui separadores comuns por espaço
     clean = clean.replaceAll(RegExp(r'[\._\-]'), ' ');
 
-    // Remove tags de resolução e codecs
+    // Remove tags de resolução e codecs individuais
     final noiseRegex = RegExp(
-      r'\b(1080p|720p|480p|2160p|4k|bluray|bdrip|web-dl|webrip|h264|x264|hevc|x265|aac|dvdrip|yify|rarbg|dual|dublado|legendado|multi|pt-br)\b',
+      r'\b(1080p|720p|480p|2160p|4k|bluray|bdrip|webdl|webrip|h264|x264|hevc|x265|aac|dvdrip|yify|rarbg|dual|dublado|legendado|multi)\b',
       caseSensitive: false,
     );
     clean = clean.replaceAll(noiseRegex, ' ');
@@ -306,6 +310,26 @@ class TmdbController extends ChangeNotifier {
         await Future.delayed(const Duration(milliseconds: 150));
       }
 
+      // 3. Catálogo de Streaming Sob Demanda
+      for (final item in streaming.catalog) {
+        current++;
+        _batchProgress = current / total;
+        _batchStatus = 'Buscando capa TMDB para: ${item.title}...';
+        notifyListeners();
+
+        final tmdb = item.isSeries ? await searchSeries(item.title) : await searchMovie(item.title);
+        if (tmdb != null && tmdb.getPosterUrl(size: _imageQuality) != null) {
+          final updated = item.copyWith(
+            posterUrl: tmdb.getPosterUrl(size: _imageQuality),
+            synopsis: tmdb.overview.isNotEmpty ? tmdb.overview : item.synopsis,
+            releaseYear: tmdb.releaseYear,
+          );
+          streaming.updateItem(updated);
+        }
+        await Future.delayed(const Duration(milliseconds: 150));
+      }
+
+      _batchProgress = 1.0;
       _batchStatus = 'Sincronização concluída! Capas do TMDB aplicadas.';
     } catch (e) {
       _batchStatus = 'Erro durante a sincronização: $e';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../controllers/audio_player_controller_service.dart';
 import '../../controllers/media_library_controller.dart';
 import '../../models/music_model.dart';
@@ -63,7 +63,7 @@ class PlaylistDetailView extends StatelessWidget {
                       width: 64,
                       height: 64,
                       decoration: BoxDecoration(
-                        color: Colors.purple.withOpacity(0.3),
+                        color: Colors.purple.withValues(alpha: 0.3),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: const Icon(Icons.queue_music, size: 36, color: Colors.white),

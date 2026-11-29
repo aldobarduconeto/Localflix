@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:permission_handler/permission_handler.dart';
 import '../models/movie_model.dart';
@@ -55,8 +55,8 @@ class PermissionsController extends ChangeNotifier {
   }
 
   Future<void> checkAllPermissions() async {
-    // On Desktop (Windows, macOS, Linux), file system permissions are granted by OS user session
-    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+    // On Desktop (Windows, macOS, Linux) or Web, file system permissions are handled by OS / browser session
+    if (kIsWeb || Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
       _permissions = _permissions.map((item) => item.copyWith(isGranted: true)).toList();
       notifyListeners();
       return;
@@ -94,7 +94,7 @@ class PermissionsController extends ChangeNotifier {
   }
 
   Future<bool> requestPermission(AppPermissionType type) async {
-    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+    if (kIsWeb || Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
       return true;
     }
 

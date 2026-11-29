@@ -2,6 +2,7 @@ enum StreamProvider {
   plutoTv,
   runtimeTv,
   plexTv,
+  tubiTv,
 }
 
 extension StreamProviderExtension on StreamProvider {
@@ -13,6 +14,8 @@ extension StreamProviderExtension on StreamProvider {
         return 'Runtime TV';
       case StreamProvider.plexTv:
         return 'Plex TV';
+      case StreamProvider.tubiTv:
+        return 'Tubi TV';
     }
   }
 
@@ -24,6 +27,8 @@ extension StreamProviderExtension on StreamProvider {
         return '0xFF00E5FF'; // Cyan
       case StreamProvider.plexTv:
         return '0xFFE5A00D'; // Amber/Gold Plex
+      case StreamProvider.tubiTv:
+        return '0xFFFA3200'; // Tubi Red-Orange
     }
   }
 }

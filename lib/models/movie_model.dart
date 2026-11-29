@@ -88,14 +88,14 @@ class MovieModel {
       title: json['title'] as String,
       filePath: json['filePath'] as String,
       thumbnailPath: json['thumbnailPath'] as String?,
-      duration: Duration(milliseconds: json['durationMs'] as int? ?? 0),
-      lastPosition: Duration(milliseconds: json['lastPositionMs'] as int? ?? 0),
+      duration: Duration(milliseconds: (json['durationMs'] as num?)?.toInt() ?? 0),
+      lastPosition: Duration(milliseconds: (json['lastPositionMs'] as num?)?.toInt() ?? 0),
       genre: json['genre'] as String? ?? 'Geral',
-      releaseYear: json['releaseYear'] as int? ?? 2024,
+      releaseYear: (json['releaseYear'] as num?)?.toInt() ?? 2024,
       synopsis: json['synopsis'] as String? ?? 'Sem sinopse disponível.',
-      fileSizeBytes: json['fileSizeBytes'] as int?,
+      fileSizeBytes: (json['fileSizeBytes'] as num?)?.toInt(),
       dateAdded: json['dateAdded'] != null
-          ? DateTime.parse(json['dateAdded'] as String)
+          ? (DateTime.tryParse(json['dateAdded'] as String) ?? DateTime.now())
           : DateTime.now(),
       isFavorite: json['isFavorite'] as bool? ?? false,
     );

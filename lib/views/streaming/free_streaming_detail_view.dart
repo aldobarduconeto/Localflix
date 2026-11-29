@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../controllers/free_streaming_controller.dart';
 import '../../controllers/video_player_controller_service.dart';
 import '../../models/free_streaming_model.dart';
@@ -47,7 +47,7 @@ class FreeStreamingDetailView extends StatelessWidget {
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
-                            providerColor.withOpacity(0.3),
+                            providerColor.withValues(alpha: 0.3),
                             const Color(0xFF141419),
                           ],
                           begin: Alignment.topLeft,
@@ -58,7 +58,7 @@ class FreeStreamingDetailView extends StatelessWidget {
                         child: Icon(
                           item.isSeries ? Icons.tv_rounded : Icons.movie_outlined,
                           size: 90,
-                          color: Colors.white.withOpacity(0.2),
+                          color: Colors.white.withValues(alpha: 0.2),
                         ),
                       ),
                     ),
@@ -72,7 +72,7 @@ class FreeStreamingDetailView extends StatelessWidget {
                         gradient: LinearGradient(
                           colors: [
                             Colors.transparent,
-                            AppTheme.darkBackground.withOpacity(0.8),
+                            AppTheme.darkBackground.withValues(alpha: 0.8),
                             AppTheme.darkBackground,
                           ],
                           begin: Alignment.topCenter,
@@ -186,7 +186,7 @@ class FreeStreamingDetailView extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: const Color(0xFF1E2836),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppTheme.accentCyan.withOpacity(0.3)),
+                      border: Border.all(color: AppTheme.accentCyan.withValues(alpha: 0.3)),
                     ),
                     child: Row(
                       children: [
@@ -285,9 +285,9 @@ class FreeStreamingDetailView extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.18),
+        color: color.withValues(alpha: 0.18),
         borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: color.withOpacity(0.5), width: 0.8),
+        border: Border.all(color: color.withValues(alpha: 0.5), width: 0.8),
       ),
       child: Text(
         label,
@@ -300,9 +300,9 @@ class FreeStreamingDetailView extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: Colors.green.withOpacity(0.2),
+        color: Colors.green.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: Colors.greenAccent.withOpacity(0.6), width: 0.8),
+        border: Border.all(color: Colors.greenAccent.withValues(alpha: 0.6), width: 0.8),
       ),
       child: const Row(
         mainAxisSize: MainAxisSize.min,
@@ -326,6 +326,8 @@ class FreeStreamingDetailView extends StatelessWidget {
         return AppTheme.accentCyan;
       case StreamProvider.plexTv:
         return const Color(0xFFE5A00D);
+      case StreamProvider.tubiTv:
+        return const Color(0xFFFA3200);
     }
   }
 }

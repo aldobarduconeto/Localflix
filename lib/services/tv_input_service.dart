@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import '../controllers/audio_player_controller_service.dart';
 import '../controllers/video_player_controller_service.dart';
@@ -31,7 +31,8 @@ class TvInputListener extends StatelessWidget {
         key == LogicalKeyboardKey.mediaPlay ||
         key == LogicalKeyboardKey.mediaPause ||
         key == LogicalKeyboardKey.gameButtonStart ||
-        key == LogicalKeyboardKey.gameButtonX) {
+        key == LogicalKeyboardKey.gameButtonX ||
+        key == LogicalKeyboardKey.space) {
       if (videoController != null && (videoController!.controller?.value.isInitialized ?? false)) {
         videoController!.togglePlayPause();
         return KeyEventResult.handled;

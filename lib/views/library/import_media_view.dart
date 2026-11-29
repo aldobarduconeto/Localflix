@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../controllers/media_library_controller.dart';
 import '../../models/media_type.dart';
 import '../../utils/theme.dart';
@@ -78,9 +78,9 @@ class _ImportMediaViewState extends State<ImportMediaView> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryRed.withOpacity(0.15),
+                  color: AppTheme.primaryRed.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppTheme.primaryRed.withOpacity(0.4)),
+                  border: Border.all(color: AppTheme.primaryRed.withValues(alpha: 0.4)),
                 ),
                 child: Row(
                   children: [
@@ -168,7 +168,7 @@ class _ImportMediaViewState extends State<ImportMediaView> {
         leading: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: accentColor.withOpacity(0.15),
+            color: accentColor.withValues(alpha: 0.15),
             borderRadius: BorderRadius.circular(10),
           ),
           child: Icon(icon, color: accentColor, size: 28),

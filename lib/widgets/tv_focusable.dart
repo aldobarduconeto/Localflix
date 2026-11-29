@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import '../utils/theme.dart';
 
@@ -138,7 +138,7 @@ class _TvFocusableState extends State<TvFocusable> {
                 boxShadow: active
                     ? [
                         BoxShadow(
-                          color: glow.withOpacity(0.45),
+                          color: glow.withValues(alpha: 0.45),
                           blurRadius: 16,
                           spreadRadius: 2,
                         ),

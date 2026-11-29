@@ -20,6 +20,7 @@ dependencies:
   permission_handler: ^11.3.1
   http: ^1.2.2
 
+  material_ui: any
 dev_dependencies:
   flutter_test:
     sdk: flutter

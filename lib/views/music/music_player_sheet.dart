@@ -1,5 +1,5 @@
 import 'dart:ui';
-import 'package:flutter/material.dart' hide RepeatMode;
+import 'package:material_ui/material_ui.dart' hide RepeatMode;
 import '../../controllers/audio_equalizer_controller.dart';
 import '../../controllers/audio_player_controller_service.dart';
 import '../../controllers/lyrics_controller.dart';
@@ -45,14 +45,14 @@ class MusicPlayerSheet extends StatelessWidget {
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    const Color(0xFF1E1E2C).withOpacity(0.92),
-                    const Color(0xFF0F0F16).withOpacity(0.97),
+                    const Color(0xFF1E1E2C).withValues(alpha: 0.92),
+                    const Color(0xFF0F0F16).withValues(alpha: 0.97),
                   ],
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                 ),
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-                border: Border.all(color: Colors.white.withOpacity(0.08)),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
               ),
               child: Column(
                 children: [
@@ -155,13 +155,13 @@ class MusicPlayerSheet extends StatelessWidget {
                         borderRadius: BorderRadius.circular(24),
                         boxShadow: [
                           BoxShadow(
-                            color: AppTheme.accentCyan.withOpacity(0.2),
+                            color: AppTheme.accentCyan.withValues(alpha: 0.2),
                             blurRadius: 36,
                             spreadRadius: -4,
                             offset: const Offset(0, 12),
                           ),
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.6),
+                            color: Colors.black.withValues(alpha: 0.6),
                             blurRadius: 20,
                             offset: const Offset(0, 8),
                           ),
@@ -212,7 +212,7 @@ class MusicPlayerSheet extends StatelessWidget {
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
                                         fontSize: 14,
-                                        color: Colors.white.withOpacity(0.65),
+                                        color: Colors.white.withValues(alpha: 0.65),
                                         fontWeight: FontWeight.w500,
                                       ),
                                     ),
@@ -334,7 +334,7 @@ class MusicPlayerSheet extends StatelessWidget {
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppTheme.accentCyan.withOpacity(0.4),
+                                  color: AppTheme.accentCyan.withValues(alpha: 0.4),
                                   blurRadius: 20,
                                   spreadRadius: -2,
                                   offset: const Offset(0, 6),
@@ -432,7 +432,7 @@ class MusicPlayerSheet extends StatelessWidget {
             ),
             boxShadow: [
               BoxShadow(
-                color: AppTheme.primaryRed.withOpacity(0.5),
+                color: AppTheme.primaryRed.withValues(alpha: 0.5),
                 blurRadius: 20,
               ),
             ],

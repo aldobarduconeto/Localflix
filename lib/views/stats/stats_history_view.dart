@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../controllers/stats_history_controller.dart';
 import '../../models/media_type.dart';
 import '../../utils/formatters.dart';
@@ -129,7 +129,7 @@ class StatsHistoryView extends StatelessWidget {
                           leading: Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: _getMediaColor(item.mediaType).withOpacity(0.15),
+                              color: _getMediaColor(item.mediaType).withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Icon(
@@ -200,7 +200,7 @@ class StatsHistoryView extends StatelessWidget {
     if (hours > 0) {
       return '${hours}h ${mins}m';
     } else {
-      return '${mins} min';
+      return '$mins min';
     }
   }
 

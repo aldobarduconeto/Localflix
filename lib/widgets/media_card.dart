@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../utils/theme.dart';
 import 'tv_focusable.dart';
 
@@ -44,7 +44,7 @@ class MediaCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.4),
+                color: Colors.black.withValues(alpha: 0.4),
                 blurRadius: 6,
                 offset: const Offset(0, 3),
               ),
@@ -61,7 +61,7 @@ class MediaCard extends StatelessWidget {
                     gradient: LinearGradient(
                       colors: [
                         AppTheme.surfaceColor,
-                        AppTheme.cardBackground.withOpacity(0.8),
+                        AppTheme.cardBackground.withValues(alpha: 0.8),
                       ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
@@ -101,7 +101,7 @@ class MediaCard extends StatelessWidget {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
-                              color: AppTheme.primaryRed.withOpacity(0.9),
+                              color: AppTheme.primaryRed.withValues(alpha: 0.9),
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(

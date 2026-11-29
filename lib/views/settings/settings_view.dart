@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../controllers/app_update_controller.dart';
 import '../../controllers/free_streaming_controller.dart';
 import '../../controllers/media_library_controller.dart';
@@ -214,7 +214,7 @@ class _SettingsViewState extends State<SettingsView> {
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.primaryRed.withOpacity(0.3)),
+        border: Border.all(color: AppTheme.primaryRed.withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [
@@ -228,7 +228,7 @@ class _SettingsViewState extends State<SettingsView> {
               errorBuilder: (_, __, ___) => Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryRed.withOpacity(0.18),
+                  color: AppTheme.primaryRed.withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: AppTheme.primaryRed),
                 ),
@@ -305,9 +305,9 @@ class _SettingsViewState extends State<SettingsView> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
-                          color: AppTheme.accentCyan.withOpacity(0.15),
+                          color: AppTheme.accentCyan.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: AppTheme.accentCyan.withOpacity(0.5), width: 0.8),
+                          border: Border.all(color: AppTheme.accentCyan.withValues(alpha: 0.5), width: 0.8),
                         ),
                         child: Text(
                           badge,
@@ -351,7 +351,7 @@ class _SettingsViewState extends State<SettingsView> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: tmdb.isCustomKeyConfigured ? Colors.green.withOpacity(0.2) : Colors.blue.withOpacity(0.2),
+                  color: tmdb.isCustomKeyConfigured ? Colors.green.withValues(alpha: 0.2) : Colors.blue.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(6),
                   border: Border.all(
                     color: tmdb.isCustomKeyConfigured ? Colors.greenAccent : Colors.lightBlueAccent,
@@ -420,7 +420,7 @@ class _SettingsViewState extends State<SettingsView> {
           // Switch: Auto Fetch
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            activeColor: AppTheme.accentCyan,
+            activeThumbColor: AppTheme.accentCyan,
             title: const Text('Buscar Capas Automaticamente ao Escanear', style: TextStyle(color: Colors.white, fontSize: 13)),
             subtitle: const Text('Identifica o título do arquivo e busca pôster em alta resolução', style: TextStyle(color: Colors.white54, fontSize: 11)),
             value: tmdb.isAutoFetchEnabled,
@@ -515,7 +515,7 @@ class _SettingsViewState extends State<SettingsView> {
         color: AppTheme.cardBackground,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: allGranted ? Colors.green.withOpacity(0.3) : Colors.amber.withOpacity(0.3),
+          color: allGranted ? Colors.green.withValues(alpha: 0.3) : Colors.amber.withValues(alpha: 0.3),
         ),
       ),
       child: Column(
@@ -679,7 +679,7 @@ class _SettingsViewState extends State<SettingsView> {
           const Divider(color: Colors.white10),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            activeColor: AppTheme.accentCyan,
+            activeThumbColor: AppTheme.accentCyan,
             title: Row(
               children: [
                 const Text('Aceleração por GPU (Hardware Decoding)', style: TextStyle(color: Colors.white, fontSize: 13)),
@@ -687,7 +687,7 @@ class _SettingsViewState extends State<SettingsView> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
-                    color: AppTheme.accentCyan.withOpacity(0.2),
+                    color: AppTheme.accentCyan.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(4),
                     border: Border.all(color: AppTheme.accentCyan, width: 0.8),
                   ),
@@ -707,7 +707,7 @@ class _SettingsViewState extends State<SettingsView> {
           const Divider(color: Colors.white10),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            activeColor: AppTheme.accentCyan,
+            activeThumbColor: AppTheme.accentCyan,
             title: const Text('Buffer Ultra & Consumo Máximo de Rede', style: TextStyle(color: Colors.white, fontSize: 13)),
             subtitle: const Text('Satura a conexão para manter pré-carregamento contínuo em resolução máxima (1080p)', style: TextStyle(color: Colors.white54, fontSize: 11)),
             value: true,
@@ -716,7 +716,7 @@ class _SettingsViewState extends State<SettingsView> {
           const Divider(color: Colors.white10),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            activeColor: AppTheme.primaryRed,
+            activeThumbColor: AppTheme.primaryRed,
             title: const Text('Reproduzir Próximo Episódio Automaticamente', style: TextStyle(color: Colors.white, fontSize: 13)),
             subtitle: const Text('Inicia o próximo episódio após término da série', style: TextStyle(color: Colors.white54, fontSize: 11)),
             value: _autoPlayNext,
@@ -725,7 +725,7 @@ class _SettingsViewState extends State<SettingsView> {
           const Divider(color: Colors.white10),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            activeColor: AppTheme.primaryRed,
+            activeThumbColor: AppTheme.primaryRed,
             title: const Text('Lembrar Ponto de Parada', style: TextStyle(color: Colors.white, fontSize: 13)),
             subtitle: const Text('Salva o progresso exato em filmes e episódios', style: TextStyle(color: Colors.white54, fontSize: 11)),
             value: _rememberPosition,
@@ -769,7 +769,7 @@ class _SettingsViewState extends State<SettingsView> {
           const Divider(color: Colors.white10),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            activeColor: AppTheme.accentCyan,
+            activeThumbColor: AppTheme.accentCyan,
             title: const Text('Normalização Inteligente de Volume', style: TextStyle(color: Colors.white, fontSize: 13)),
             subtitle: const Text('Equaliza o nível sonoro entre diferentes faixas e artistas', style: TextStyle(color: Colors.white54, fontSize: 11)),
             value: _volumeNormalization,
@@ -912,7 +912,7 @@ class _SettingsViewState extends State<SettingsView> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.08),
+              color: Colors.white.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(6),
             ),
             child: Text(
@@ -1010,7 +1010,7 @@ class _SettingsViewState extends State<SettingsView> {
         color: AppTheme.cardBackground,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: appUpdate.hasUpdate ? AppTheme.accentCyan.withOpacity(0.5) : Colors.white10,
+          color: appUpdate.hasUpdate ? AppTheme.accentCyan.withValues(alpha: 0.5) : Colors.white10,
         ),
       ),
       child: Column(
@@ -1021,7 +1021,7 @@ class _SettingsViewState extends State<SettingsView> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: appUpdate.hasUpdate ? AppTheme.accentCyan.withOpacity(0.15) : Colors.white10,
+                  color: appUpdate.hasUpdate ? AppTheme.accentCyan.withValues(alpha: 0.15) : Colors.white10,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(
@@ -1035,15 +1035,15 @@ class _SettingsViewState extends State<SettingsView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    const Row(
                       children: [
-                        const Text(
+                        Text(
                           'Versão Instalada: ',
                           style: TextStyle(color: Colors.white70, fontSize: 13),
                         ),
                         Text(
                           'v${AppUpdateController.currentVersion}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: Colors.white,
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
@@ -1070,7 +1070,7 @@ class _SettingsViewState extends State<SettingsView> {
           const Divider(color: Colors.white10),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            activeColor: AppTheme.accentCyan,
+            activeThumbColor: AppTheme.accentCyan,
             title: const Text(
               'Verificar Atualizações ao Iniciar',
               style: TextStyle(color: Colors.white, fontSize: 13),
@@ -1088,9 +1088,9 @@ class _SettingsViewState extends State<SettingsView> {
               margin: const EdgeInsets.only(bottom: 12),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppTheme.accentCyan.withOpacity(0.1),
+                color: AppTheme.accentCyan.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppTheme.accentCyan.withOpacity(0.3)),
+                border: Border.all(color: AppTheme.accentCyan.withValues(alpha: 0.3)),
               ),
               child: Row(
                 children: [
@@ -1139,9 +1139,10 @@ class _SettingsViewState extends State<SettingsView> {
                   ? null
                   : () async {
                       await appUpdate.checkForUpdates(showNotificationIfLatest: true);
-                      if (context.mounted && appUpdate.hasUpdate) {
+                      if (!mounted) return;
+                      if (appUpdate.hasUpdate) {
                         UpdateDialog.show(context, appUpdate);
-                      } else if (context.mounted && !appUpdate.hasUpdate && appUpdate.errorMessage == null) {
+                      } else if (!appUpdate.hasUpdate && appUpdate.errorMessage == null) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                             content: Text('Você já está utilizando a versão mais recente!'),

@@ -48,8 +48,10 @@ class AudioEqualizerController extends ChangeNotifier {
   Future<void> setEnabled(bool value) async {
     _enabled = value;
     notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('eq_enabled', value);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('eq_enabled', value);
+    } catch (_) {}
   }
 
   Future<void> applyPreset(String presetId) async {
@@ -77,15 +79,19 @@ class AudioEqualizerController extends ChangeNotifier {
   Future<void> setBassBoost(double value) async {
     _bassBoost = value.clamp(0.0, 1.0);
     notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setDouble('eq_bass_boost', _bassBoost);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setDouble('eq_bass_boost', _bassBoost);
+    } catch (_) {}
   }
 
   Future<void> setVirtualizer(double value) async {
     _virtualizer = value.clamp(0.0, 1.0);
     notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setDouble('eq_virtualizer', _virtualizer);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setDouble('eq_virtualizer', _virtualizer);
+    } catch (_) {}
   }
 
   Future<void> resetToFlat() async {
@@ -93,9 +99,11 @@ class AudioEqualizerController extends ChangeNotifier {
     _bassBoost = 0.0;
     _virtualizer = 0.0;
     notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setDouble('eq_bass_boost', 0.0);
-    await prefs.setDouble('eq_virtualizer', 0.0);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setDouble('eq_bass_boost', 0.0);
+      await prefs.setDouble('eq_virtualizer', 0.0);
+    } catch (_) {}
   }
 
   Future<void> _saveBandsAndPreset() async {

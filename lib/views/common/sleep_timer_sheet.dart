@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../controllers/sleep_timer_controller.dart';
 import '../../utils/formatters.dart';
 import '../../utils/theme.dart';
@@ -49,9 +49,9 @@ class SleepTimerSheet extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: AppTheme.accentCyan.withOpacity(0.15),
+                    color: AppTheme.accentCyan.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppTheme.accentCyan.withOpacity(0.4)),
+                    border: Border.all(color: AppTheme.accentCyan.withValues(alpha: 0.4)),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,

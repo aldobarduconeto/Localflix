@@ -1,5 +1,5 @@
 import 'dart:ui';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../controllers/video_player_controller_service.dart';
 import '../../models/video_resolution_model.dart';
 import '../../utils/theme.dart';
@@ -23,9 +23,9 @@ class VideoQualitySheet extends StatelessWidget {
         filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
         child: Container(
           decoration: BoxDecoration(
-            color: const Color(0xFF16161E).withOpacity(0.92),
+            color: const Color(0xFF16161E).withValues(alpha: 0.92),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-            border: Border.all(color: Colors.white.withOpacity(0.12)),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           child: Column(
@@ -51,7 +51,7 @@ class VideoQualitySheet extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: AppTheme.accentCyan.withOpacity(0.15),
+                      color: AppTheme.accentCyan.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Icon(Icons.high_quality_rounded, color: AppTheme.accentCyan, size: 22),
@@ -89,9 +89,9 @@ class VideoQualitySheet extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.amber.withOpacity(0.12),
+                    color: Colors.amber.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.amber.withOpacity(0.3)),
+                    border: Border.all(color: Colors.amber.withValues(alpha: 0.3)),
                   ),
                   child: const Row(
                     children: [
@@ -149,10 +149,10 @@ class VideoQualitySheet extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                         decoration: BoxDecoration(
-                          color: isSelected ? AppTheme.accentCyan.withOpacity(0.12) : Colors.white.withOpacity(0.04),
+                          color: isSelected ? AppTheme.accentCyan.withValues(alpha: 0.12) : Colors.white.withValues(alpha: 0.04),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: isSelected ? AppTheme.accentCyan.withOpacity(0.5) : Colors.white.withOpacity(0.06),
+                            color: isSelected ? AppTheme.accentCyan.withValues(alpha: 0.5) : Colors.white.withValues(alpha: 0.06),
                             width: 1.2,
                           ),
                         ),
@@ -191,7 +191,7 @@ class VideoQualitySheet extends StatelessWidget {
                                       Text(
                                         resolution.label,
                                         style: TextStyle(
-                                          color: isSelected ? Colors.white : Colors.white.withOpacity(0.9),
+                                          color: isSelected ? Colors.white : Colors.white.withValues(alpha: 0.9),
                                           fontSize: 14,
                                           fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                                         ),
@@ -201,7 +201,7 @@ class VideoQualitySheet extends StatelessWidget {
                                         Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                           decoration: BoxDecoration(
-                                            color: AppTheme.accentCyan.withOpacity(0.2),
+                                            color: AppTheme.accentCyan.withValues(alpha: 0.2),
                                             borderRadius: BorderRadius.circular(6),
                                           ),
                                           child: const Text(
@@ -230,7 +230,7 @@ class VideoQualitySheet extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                               decoration: BoxDecoration(
-                                color: isSelected ? AppTheme.accentCyan : Colors.white.withOpacity(0.08),
+                                color: isSelected ? AppTheme.accentCyan : Colors.white.withValues(alpha: 0.08),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(

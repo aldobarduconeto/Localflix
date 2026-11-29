@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../models/subtitle_model.dart';
 
 class SubtitleController extends ChangeNotifier {
-  List<SubtitleItem> _subtitles = [];
+  final List<SubtitleItem> _subtitles = [];
   SubtitleSettings _settings = const SubtitleSettings();
   String? _currentSubtitleText;
   String? _loadedSubtitleFileName;
@@ -59,7 +59,12 @@ class SubtitleController extends ChangeNotifier {
       final file = File(filePath);
       if (!await file.exists()) return false;
 
-      final content = await file.readAsString(encoding: utf8);
+      String content;
+      try {
+        content = await file.readAsString(encoding: utf8);
+      } catch (_) {
+        content = await file.readAsString(encoding: latin1);
+      }
       return parseSubtitleString(content);
     } catch (e) {
       debugPrint('Erro ao ler arquivo de legenda: $e');

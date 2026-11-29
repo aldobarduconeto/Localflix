@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../controllers/tmdb_controller.dart';
 import '../../utils/theme.dart';
 
@@ -74,6 +74,7 @@ class _EditMetadataDialogState extends State<EditMetadataDialog> {
                     final tmdb = TmdbController();
                     final result = await tmdb.searchMovie(_titleController.text) ??
                         await tmdb.searchSeries(_titleController.text);
+                    if (!mounted) return;
                     if (result != null) {
                       _titleController.text = result.title;
                       _yearController.text = result.releaseYear.toString();

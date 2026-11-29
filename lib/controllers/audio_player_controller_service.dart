@@ -22,6 +22,9 @@ class AudioPlayerControllerService extends ChangeNotifier {
   Timer? _simulatedTimer;
   bool _isSimulatedMode = false;
   DateTime? _playStartTime;
+  StreamSubscription? _playerStateSubscription;
+  StreamSubscription? _positionSubscription;
+  StreamSubscription? _durationSubscription;
 
   AudioPlayerControllerService({
     this.statsController,
@@ -39,7 +42,7 @@ class AudioPlayerControllerService extends ChangeNotifier {
   bool get hasCurrentSong => currentSong != null;
 
   void _initListeners() {
-    _audioPlayer.onPlayerStateChanged.listen((state) {
+    _playerStateSubscription = _audioPlayer.onPlayerStateChanged.listen((state) {
       PlayerStatus status;
       switch (state) {
         case PlayerState.playing:
@@ -63,12 +66,12 @@ class AudioPlayerControllerService extends ChangeNotifier {
       notifyListeners();
     });
 
-    _audioPlayer.onPositionChanged.listen((pos) {
+    _positionSubscription = _audioPlayer.onPositionChanged.listen((pos) {
       _playbackState = _playbackState.copyWith(position: pos);
       notifyListeners();
     });
 
-    _audioPlayer.onDurationChanged.listen((dur) {
+    _durationSubscription = _audioPlayer.onDurationChanged.listen((dur) {
       if (dur > Duration.zero) {
         _playbackState = _playbackState.copyWith(duration: dur);
         notifyListeners();
@@ -332,6 +335,9 @@ class AudioPlayerControllerService extends ChangeNotifier {
 
   @override
   void dispose() {
+    _playerStateSubscription?.cancel();
+    _positionSubscription?.cancel();
+    _durationSubscription?.cancel();
     _recordAudioStats();
     _simulatedTimer?.cancel();
     _audioPlayer.dispose();

@@ -1,5 +1,5 @@
 import 'dart:ui';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../controllers/lyrics_controller.dart';
 import '../../utils/theme.dart';
 
@@ -47,7 +47,7 @@ class SyncedLyricsSheet extends StatelessWidget {
             height: MediaQuery.of(context).size.height * 0.75,
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
             decoration: BoxDecoration(
-              color: const Color(0xFF0F0F18).withOpacity(0.96),
+              color: const Color(0xFF0F0F18).withValues(alpha: 0.96),
               borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
               border: Border.all(color: Colors.white12),
             ),
@@ -119,7 +119,7 @@ class SyncedLyricsSheet extends StatelessWidget {
                                 padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
                                 margin: const EdgeInsets.only(bottom: 6),
                                 decoration: BoxDecoration(
-                                  color: isCurrent ? AppTheme.accentCyan.withOpacity(0.12) : Colors.transparent,
+                                  color: isCurrent ? AppTheme.accentCyan.withValues(alpha: 0.12) : Colors.transparent,
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Text(

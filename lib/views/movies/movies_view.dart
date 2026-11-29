@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../controllers/media_library_controller.dart';
 import '../../controllers/video_player_controller_service.dart';
-import '../../utils/theme.dart';
 import '../../widgets/media_card.dart';
 import 'movie_detail_view.dart';
 
@@ -23,18 +22,18 @@ class MoviesView extends StatelessWidget {
         final movies = libraryController.filteredMovies;
 
         if (movies.isEmpty) {
-          return Center(
+          return const Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(Icons.movie_filter_outlined, size: 70, color: Colors.white24),
-                const SizedBox(height: 16),
-                const Text(
+                SizedBox(height: 16),
+                Text(
                   'Nenhum filme encontrado',
                   style: TextStyle(fontSize: 18, color: Colors.white70, fontWeight: FontWeight.bold),
                 ),
-                const SizedBox(height: 8),
-                const Text(
+                SizedBox(height: 8),
+                Text(
                   'Importe filmes em MP4 ou MKV para começar.',
                   style: TextStyle(fontSize: 14, color: Colors.white38),
                 ),

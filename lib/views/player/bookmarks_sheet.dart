@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../controllers/bookmark_controller.dart';
 import '../../models/media_type.dart';
 import '../../utils/formatters.dart';
@@ -99,7 +99,7 @@ class _BookmarksSheetState extends State<BookmarksSheet> {
                   decoration: BoxDecoration(
                     color: AppTheme.cardBackground,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: AppTheme.primaryRed.withOpacity(0.5)),
+                    border: Border.all(color: AppTheme.primaryRed.withValues(alpha: 0.5)),
                   ),
                   child: Column(
                     children: [
@@ -181,7 +181,7 @@ class _BookmarksSheetState extends State<BookmarksSheet> {
                           leading: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
-                              color: AppTheme.accentCyan.withOpacity(0.2),
+                              color: AppTheme.accentCyan.withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../controllers/subtitle_controller.dart';
 import '../../utils/theme.dart';
 
@@ -105,7 +105,7 @@ class SubtitlesSheet extends StatelessWidget {
                 // Toggle visibility
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  activeColor: AppTheme.accentCyan,
+                  activeThumbColor: AppTheme.accentCyan,
                   title: const Text('Exibir legendas na tela', style: TextStyle(color: Colors.white)),
                   value: settings.isEnabled,
                   onChanged: (v) => subtitleController.toggleEnabled(),

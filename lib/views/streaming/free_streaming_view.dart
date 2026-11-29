@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../controllers/free_streaming_controller.dart';
 import '../../controllers/video_player_controller_service.dart';
 import '../../models/free_streaming_model.dart';
@@ -66,6 +66,13 @@ class FreeStreamingView extends StatelessWidget {
                         color: const Color(0xFFE5A00D),
                         onTap: () => streamingController.setSelectedProvider(StreamProvider.plexTv),
                       ),
+                      const SizedBox(width: 8),
+                      _buildFilterChip(
+                        label: 'Tubi TV',
+                        isSelected: selectedProvider == StreamProvider.tubiTv,
+                        color: const Color(0xFFFA3200),
+                        onTap: () => streamingController.setSelectedProvider(StreamProvider.tubiTv),
+                      ),
                     ],
                   ),
                 ),
@@ -114,15 +121,15 @@ class FreeStreamingView extends StatelessWidget {
               // Items Grid
               Expanded(
                 child: items.isEmpty
-                    ? Center(
+                    ? const Center(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.movie_filter_outlined, size: 60, color: Colors.white24),
-                            const SizedBox(height: 12),
-                            const Text('Nenhum título encontrado', style: TextStyle(color: Colors.white70, fontSize: 16, fontWeight: FontWeight.bold)),
-                            const SizedBox(height: 6),
-                            const Text('Tente ajustar o gênero ou provedor.', style: TextStyle(color: Colors.white38, fontSize: 13)),
+                            Icon(Icons.movie_filter_outlined, size: 60, color: Colors.white24),
+                            SizedBox(height: 12),
+                            Text('Nenhum título encontrado', style: TextStyle(color: Colors.white70, fontSize: 16, fontWeight: FontWeight.bold)),
+                            SizedBox(height: 6),
+                            Text('Tente ajustar o gênero ou provedor.', style: TextStyle(color: Colors.white38, fontSize: 13)),
                           ],
                         ),
                       )
@@ -210,7 +217,7 @@ class FreeStreamingView extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? color.withOpacity(0.2) : AppTheme.cardBackground,
+          color: isSelected ? color.withValues(alpha: 0.2) : AppTheme.cardBackground,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: isSelected ? color : Colors.white12),
         ),
