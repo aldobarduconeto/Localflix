@@ -51,25 +51,25 @@ class _LocalMediaLibraryTabState extends State<LocalMediaLibraryTab> with Single
             ),
           ),
           child: Container(
-            height: 44,
-            padding: const EdgeInsets.all(4),
+            height: 38,
+            padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
-              color: AppTheme.cardBackground,
-              borderRadius: BorderRadius.circular(14),
+              color: Colors.white.withValues(alpha: 0.05),
+              borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: Colors.white.withValues(alpha: 0.08),
-                width: 1,
+                width: 0.8,
               ),
             ),
             child: TabBar(
               controller: _tabController,
               indicator: BoxDecoration(
-                gradient: AppTheme.primaryGradient,
-                borderRadius: BorderRadius.circular(10),
+                color: const Color(0xFF0A84FF),
+                borderRadius: BorderRadius.circular(8),
                 boxShadow: [
                   BoxShadow(
-                    color: AppTheme.primaryRed.withValues(alpha: 0.4),
-                    blurRadius: 8,
+                    color: const Color(0xFF0A84FF).withValues(alpha: 0.3),
+                    blurRadius: 6,
                     offset: const Offset(0, 2),
                   ),
                 ],
@@ -78,8 +78,8 @@ class _LocalMediaLibraryTabState extends State<LocalMediaLibraryTab> with Single
               dividerColor: Colors.transparent,
               labelColor: Colors.white,
               unselectedLabelColor: AppTheme.textMuted,
-              labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, letterSpacing: 0.3),
-              unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+              labelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+              unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
               tabs: const [
                 Tab(
                   child: Row(

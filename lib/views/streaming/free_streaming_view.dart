@@ -232,15 +232,15 @@ class FreeStreamingView extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
+          duration: const Duration(milliseconds: 150),
           decoration: BoxDecoration(
-            gradient: isSelected ? AppTheme.primaryGradient : null,
-            borderRadius: BorderRadius.circular(9),
+            color: isSelected ? const Color(0xFF0A84FF) : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
             boxShadow: isSelected
                 ? [
                     BoxShadow(
-                      color: AppTheme.primaryRed.withValues(alpha: 0.4),
-                      blurRadius: 8,
+                      color: const Color(0xFF0A84FF).withValues(alpha: 0.3),
+                      blurRadius: 6,
                       offset: const Offset(0, 2),
                     ),
                   ]
@@ -250,9 +250,9 @@ class FreeStreamingView extends StatelessWidget {
           child: Text(
             label,
             style: TextStyle(
-              color: isSelected ? Colors.white : AppTheme.textMuted,
-              fontSize: 12,
-              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+              color: isSelected ? Colors.white : AppTheme.textSecondary,
+              fontSize: 12.5,
+              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
             ),
           ),
         ),
@@ -269,31 +269,26 @@ class FreeStreamingView extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? color.withValues(alpha: 0.2) : AppTheme.cardBackground,
-          borderRadius: BorderRadius.circular(20),
+          color: isSelected
+              ? const Color(0xFF0A84FF).withValues(alpha: 0.22)
+              : Colors.white.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isSelected ? color : Colors.white.withValues(alpha: 0.08),
-            width: isSelected ? 1.5 : 1.0,
+            color: isSelected
+                ? const Color(0xFF0A84FF).withValues(alpha: 0.45)
+                : Colors.white.withValues(alpha: 0.06),
+            width: 0.8,
           ),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: color.withValues(alpha: 0.25),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
         ),
         child: Text(
           label,
           style: TextStyle(
             color: isSelected ? Colors.white : AppTheme.textSecondary,
             fontSize: 12,
-            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
           ),
         ),
       ),

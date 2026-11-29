@@ -1,36 +1,13 @@
 enum StreamProvider {
-  plutoTv,
-  runtimeTv,
-  plexTv,
-  tubiTv,
-}
+  plutoTv('Pluto TV', '0xFFE50914'),
+  runtimeTv('Runtime TV', '0xFF00E5FF'),
+  plexTv('Plex TV', '0xFFE5A00D'),
+  tubiTv('Tubi TV', '0xFFFA3200');
 
-extension StreamProviderExtension on StreamProvider {
-  String get displayName {
-    switch (this) {
-      case StreamProvider.plutoTv:
-        return 'Pluto TV';
-      case StreamProvider.runtimeTv:
-        return 'Runtime TV';
-      case StreamProvider.plexTv:
-        return 'Plex TV';
-      case StreamProvider.tubiTv:
-        return 'Tubi TV';
-    }
-  }
+  final String displayName;
+  final String badgeColorHex;
 
-  String get badgeColorHex {
-    switch (this) {
-      case StreamProvider.plutoTv:
-        return '0xFFE50914'; // Red
-      case StreamProvider.runtimeTv:
-        return '0xFF00E5FF'; // Cyan
-      case StreamProvider.plexTv:
-        return '0xFFE5A00D'; // Amber/Gold Plex
-      case StreamProvider.tubiTv:
-        return '0xFFFA3200'; // Tubi Red-Orange
-    }
-  }
+  const StreamProvider(this.displayName, this.badgeColorHex);
 }
 
 class LiveChannelModel {

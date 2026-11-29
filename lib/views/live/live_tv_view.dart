@@ -105,20 +105,20 @@ class LiveTvView extends StatelessWidget {
                           cat,
                           style: TextStyle(
                             fontSize: 12,
-                            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
+                            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                             color: isSelected ? Colors.white : AppTheme.textSecondary,
                           ),
                         ),
                         selected: isSelected,
-                        selectedColor: AppTheme.primaryRed,
-                        backgroundColor: AppTheme.cardBackground,
+                        selectedColor: const Color(0xFF0A84FF).withValues(alpha: 0.25),
+                        backgroundColor: Colors.white.withValues(alpha: 0.05),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(8),
                           side: BorderSide(
                             color: isSelected
-                                ? AppTheme.primaryRed
-                                : Colors.white.withValues(alpha: 0.08),
-                            width: 1,
+                                ? const Color(0xFF0A84FF).withValues(alpha: 0.5)
+                                : Colors.white.withValues(alpha: 0.06),
+                            width: 0.8,
                           ),
                         ),
                         onSelected: (_) => liveController.setSelectedCategory(cat),
@@ -279,14 +279,15 @@ class LiveTvView extends StatelessWidget {
                                         onPressed: () => liveController.toggleFavorite(ch.id),
                                       ),
                                       Container(
-                                        padding: const EdgeInsets.all(9),
+                                        width: 34,
+                                        height: 34,
                                         decoration: BoxDecoration(
-                                          gradient: AppTheme.primaryGradient,
+                                          color: const Color(0xFF0A84FF),
                                           shape: BoxShape.circle,
                                           boxShadow: [
                                             BoxShadow(
-                                              color: AppTheme.primaryRed.withValues(alpha: 0.45),
-                                              blurRadius: 8,
+                                              color: const Color(0xFF0A84FF).withValues(alpha: 0.3),
+                                              blurRadius: 6,
                                               offset: const Offset(0, 2),
                                             ),
                                           ],
@@ -319,30 +320,25 @@ class LiveTvView extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? color.withValues(alpha: 0.2) : AppTheme.cardBackground,
-          borderRadius: BorderRadius.circular(20),
+          color: isSelected
+              ? const Color(0xFF0A84FF).withValues(alpha: 0.22)
+              : Colors.white.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isSelected ? color : Colors.white.withValues(alpha: 0.08),
-            width: isSelected ? 1.5 : 1.0,
+            color: isSelected
+                ? const Color(0xFF0A84FF).withValues(alpha: 0.45)
+                : Colors.white.withValues(alpha: 0.06),
+            width: 0.8,
           ),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: color.withValues(alpha: 0.25),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 14, color: isSelected ? color : AppTheme.textSecondary),
+              Icon(icon, size: 14, color: isSelected ? const Color(0xFF64B5F6) : AppTheme.textSecondary),
               const SizedBox(width: 6),
             ],
             Text(
@@ -350,7 +346,7 @@ class LiveTvView extends StatelessWidget {
               style: TextStyle(
                 color: isSelected ? Colors.white : AppTheme.textSecondary,
                 fontSize: 12,
-                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
               ),
             ),
           ],

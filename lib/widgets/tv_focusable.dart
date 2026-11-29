@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import '../utils/theme.dart';
 
 /// Um widget adaptativo para todos os dispositivos que adiciona realce de foco
 /// cinematográfico (escala suave, borda brilhante e scroll automático)
@@ -24,7 +23,7 @@ class TvFocusable extends StatefulWidget {
     this.onLongPress,
     this.autofocus = false,
     this.focusNode,
-    this.scaleFactor = 1.06,
+    this.scaleFactor = 1.01,
     this.borderRadius,
     this.glowColor,
     this.padding,
@@ -108,7 +107,7 @@ class _TvFocusableState extends State<TvFocusable> {
   Widget build(BuildContext context) {
     final active = _isFocused || _isHovered;
     final radius = widget.borderRadius ?? BorderRadius.circular(12);
-    final glow = widget.glowColor ?? AppTheme.accentCyan;
+    final glow = widget.glowColor ?? Colors.white.withValues(alpha: 0.28);
 
     return Focus(
       focusNode: _focusNode,
@@ -123,24 +122,24 @@ class _TvFocusableState extends State<TvFocusable> {
           onLongPress: widget.onLongPress,
           child: AnimatedScale(
             scale: active ? widget.scaleFactor : 1.0,
-            duration: const Duration(milliseconds: 200),
+            duration: const Duration(milliseconds: 180),
             curve: Curves.easeOutCubic,
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
+              duration: const Duration(milliseconds: 180),
               curve: Curves.easeOutCubic,
               padding: widget.padding,
               decoration: BoxDecoration(
                 borderRadius: radius,
                 border: Border.all(
                   color: active ? glow : Colors.transparent,
-                  width: active ? 2.5 : 0.0,
+                  width: active ? 1.5 : 0.0,
                 ),
                 boxShadow: active
                     ? [
                         BoxShadow(
-                          color: glow.withValues(alpha: 0.45),
-                          blurRadius: 16,
-                          spreadRadius: 2,
+                          color: glow.withValues(alpha: 0.16),
+                          blurRadius: 10,
+                          offset: const Offset(0, 2),
                         ),
                       ]
                     : null,

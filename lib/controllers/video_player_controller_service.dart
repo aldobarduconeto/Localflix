@@ -5,7 +5,6 @@ import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:video_player/video_player.dart';
 import '../models/free_streaming_model.dart';
-import '../models/live_channel_model.dart';
 import '../models/media_type.dart';
 import '../models/playback_state_model.dart';
 import '../models/movie_model.dart';
