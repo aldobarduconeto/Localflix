@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.10)
 project(runner LANGUAGES CXX)
 
 set(BINARY_NAME "localflix")
+set(APPLICATION_ID "com.example.localflix")
 
 cmake_policy(SET CMP0063 NEW)
 
@@ -32,26 +33,25 @@ function(APPLY_STANDARD_SETTINGS TARGET)
   target_compile_definitions(${TARGET} PRIVATE "$<$<NOT:$<CONFIG:Debug>>:NDEBUG>")
 endfunction()
 
-add_subdirectory(flutter)
+set(FLUTTER_MANAGED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/flutter")
+
+# Flutter library and toolchain.
+add_subdirectory(${FLUTTER_MANAGED_DIR})
 
 # System-level dependencies.
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(GTK REQUIRED IMPORTED_TARGET gtk+-3.0)
 
-add_executable(${BINARY_NAME}
-  "main.cc"
-  "my_application.cc"
-)
+add_subdirectory(runner)
 
-apply_standard_settings(${BINARY_NAME})
-
-target_include_directories(${BINARY_NAME} PRIVATE
-  "${CMAKE_SOURCE_DIR}"
-)
-
-target_link_libraries(${BINARY_NAME} PRIVATE
-  flutter
-  PkgConfig::GTK
-)
-
+# Generated plugin build rules, which manages building the plugins and adding
+# them to the application.
 include(flutter/generated_plugins.cmake)
+
+# === Installation ===
+set(BUILD_BUNDLE_DIR "$<TARGET_FILE_DIR:${BINARY_NAME}>")
+
+# Install the executable and any requested assets.
+install(TARGETS ${BINARY_NAME} RUNTIME DESTINATION ".")
+install(DIRECTORY "${BUILD_BUNDLE_DIR}/data" DESTINATION "." OPTIONAL)
+install(DIRECTORY "${BUILD_BUNDLE_DIR}/lib" DESTINATION "." OPTIONAL)
