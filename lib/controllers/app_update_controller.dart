@@ -20,6 +20,7 @@ class AppUpdateController extends ChangeNotifier {
   double _downloadProgress = 0.0;
   String? _downloadedFilePath;
   String? _statusMessage;
+  String? _errorMessage;
   bool _autoCheckOnStartup = true;
 
   AppReleaseModel? get latestRelease => _latestRelease;
@@ -29,7 +30,7 @@ class AppUpdateController extends ChangeNotifier {
   double get downloadProgress => _downloadProgress;
   String? get downloadedFilePath => _downloadedFilePath;
   String? get statusMessage => _statusMessage;
-  String? get errorMessage => _statusMessage;
+  String? get errorMessage => _errorMessage;
   bool get autoCheckOnStartup => _autoCheckOnStartup;
   bool get autoCheckUpdates => _autoCheckOnStartup;
   Future<void> toggleAutoCheck([bool? value]) => setAutoCheck(value ?? !_autoCheckOnStartup);
@@ -63,6 +64,7 @@ class AppUpdateController extends ChangeNotifier {
     if (_isChecking) return;
 
     _isChecking = true;
+    _errorMessage = null;
     _statusMessage = 'Consultando GitHub Releases...';
     if (!silent) notifyListeners();
 
@@ -90,6 +92,7 @@ class AppUpdateController extends ChangeNotifier {
         _statusMessage = 'O LocalFlix já está na versão mais recente (v$currentVersion).';
       }
     } catch (e) {
+      _errorMessage = '$e';
       if (!silent) {
         _statusMessage = 'Não foi possível verificar no momento ($e).';
       }
@@ -153,6 +156,17 @@ class AppUpdateController extends ChangeNotifier {
         try {
           await Process.start('am', ['start', '-a', 'android.intent.action.VIEW', '-d', 'file://${file.path}', '-t', 'application/vnd.android.package-archive']);
         } catch (_) {}
+        return true;
+      } else if (!kIsWeb && Platform.isLinux) {
+        if (file.path.endsWith('.deb') || file.path.endsWith('.rpm')) {
+          try {
+            await Process.start('xdg-open', [file.path]);
+          } catch (_) {}
+        } else if (file.path.endsWith('.flatpak')) {
+          try {
+            await Process.start('flatpak', ['install', '--user', '-y', file.path]);
+          } catch (_) {}
+        }
         return true;
       }
 

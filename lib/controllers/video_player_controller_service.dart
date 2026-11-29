@@ -51,6 +51,7 @@ class VideoPlayerControllerService extends ChangeNotifier {
   Timer? _simulatedTimer;
   bool _isSimulatedMode = false;
   DateTime? _playStartTime;
+  int _lastSavedSecond = -1;
 
   VideoPlayerControllerService({
     required this.libraryController,
@@ -356,8 +357,10 @@ class VideoPlayerControllerService extends ChangeNotifier {
     // Update subtitles
     subtitleController?.updatePosition(val.position);
 
-    // Save progress every 5 seconds
-    if (val.position.inSeconds % 5 == 0) {
+    // Save progress periodically (once every 5 seconds)
+    final currentSec = val.position.inSeconds;
+    if (currentSec > 0 && currentSec % 5 == 0 && currentSec != _lastSavedSecond) {
+      _lastSavedSecond = currentSec;
       _saveCurrentProgress();
     }
 
@@ -518,6 +521,7 @@ class VideoPlayerControllerService extends ChangeNotifier {
     _hideControlsTimer?.cancel();
     _simulatedTimer?.cancel();
     _saveCurrentProgress();
+    _lastSavedSecond = -1;
 
     if (_videoPlayerController != null) {
       _videoPlayerController!.removeListener(_onVideoControllerUpdate);

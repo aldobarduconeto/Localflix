@@ -40,19 +40,6 @@ jobs:
       - name: Compilar Windows Release
         run: flutter build windows --release
 
-      - name: Sincronizar DLLs de Plugins para o Release
-        run: |
-          $targetDir = "build\windows\x64\runner\Release"
-          if (-not (Test-Path $targetDir)) {
-            $targetDir = "build\windows\runner\Release"
-          }
-          if (Test-Path "build\windows") {
-            Get-ChildItem -Path "build\windows" -Filter "*plugin.dll" -Recurse | ForEach-Object {
-              Copy-Item $_.FullName -Destination $targetDir -Force
-              Write-Host "Plugin DLL copiada: $($_.FullName) -> $targetDir"
-            }
-          }
-
       - name: Compilar Instalador Inno Setup (.exe)
         run: |
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" windows\installer\inno_setup.iss
@@ -140,13 +127,6 @@ jobs:
           name: macos-dmg
           path: artifacts/LocalFlix-macOS.dmg
 
-  # =========================================================================
-  # 4. IOS: Build Pacote (.ipa)
-  # =========================================================================
-  build-ios:
-    name: Build iOS (.ipa)
-    runs-on: macos-latest
-    steps:
       - name: Checkout do Código
         uses: actions/checkout@v4
 
@@ -187,7 +167,7 @@ jobs:
       - name: Instalar Dependências do Sistema Linux
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev dpkg libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev dpkg rpm flatpak ostree libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
 
       - name: Configurar Flutter
         uses: subosito/flutter-action@v2
@@ -243,11 +223,112 @@ jobs:
           # Construir arquivo .deb
           dpkg-deb --build deb-package artifacts/LocalFlix-Linux-amd64.deb
 
-      - name: Upload Artefato Linux
+      - name: Criar Pacote RedHat/Fedora (.rpm)
+        run: |
+          mkdir -p artifacts
+          mkdir -p ~/rpmbuild/{BUILD/bundle,RPMS,SOURCES,SPECS,SRPMS}
+          cp -r build/linux/x64/release/bundle/* ~/rpmbuild/BUILD/bundle/
+          cp assets/icon/app_icon.png ~/rpmbuild/BUILD/localflix.png
+          cp deb-package/usr/share/applications/localflix.desktop ~/rpmbuild/BUILD/localflix.desktop
+
+          cat << 'EOF' > ~/rpmbuild/SPECS/localflix.spec
+          %define _binaries_in_noarch_packages_terminate_build 0
+          %define _build_id_links none
+          %undefine __brp_mangle_shebangs
+
+          Name:           localflix
+          Version:        1.0.0
+          Release:        1
+          Summary:        Media Player, FAST TV, Streaming & Spotify Hub
+          License:        MIT
+          URL:            https://github.com/aldo/localflix
+          AutoReqProv:    no
+
+          %description
+          Modern media player for local content, FAST Live TV, free streaming and Spotify.
+
+          %install
+          mkdir -p %{buildroot}/usr/bin
+          mkdir -p %{buildroot}/usr/lib/localflix
+          mkdir -p %{buildroot}/usr/share/applications
+          mkdir -p %{buildroot}/usr/share/pixmaps
+
+          cp -r %{_builddir}/bundle/* %{buildroot}/usr/lib/localflix/
+          ln -s /usr/lib/localflix/localflix %{buildroot}/usr/bin/localflix
+          cp %{_builddir}/localflix.png %{buildroot}/usr/share/pixmaps/localflix.png
+          cp %{_builddir}/localflix.desktop %{buildroot}/usr/share/applications/localflix.desktop
+
+          %files
+          /usr/bin/localflix
+          /usr/lib/localflix
+          /usr/share/applications/localflix.desktop
+          /usr/share/pixmaps/localflix.png
+
+          EOF
+
+          rpmbuild -bb ~/rpmbuild/SPECS/localflix.spec
+          cp ~/rpmbuild/RPMS/x86_64/*.rpm artifacts/LocalFlix-Linux-x86_64.rpm
+
+      - name: Criar Pacote Universal Flatpak (.flatpak)
+        run: |
+          mkdir -p artifacts
+          mkdir -p flatpak-build/files/bin
+          mkdir -p flatpak-build/files/lib/localflix
+          mkdir -p flatpak-build/files/share/applications
+          mkdir -p flatpak-build/files/share/icons/hicolor/512x512/apps
+
+          # Copiar binários e ícones
+          cp -r build/linux/x64/release/bundle/* flatpak-build/files/lib/localflix/
+          cp assets/icon/app_icon.png flatpak-build/files/share/icons/hicolor/512x512/apps/app.localflix.LocalFlix.png
+
+          # Script de execução
+          cat << 'EOF' > flatpak-build/files/bin/localflix
+          #!/bin/sh
+          exec /app/lib/localflix/localflix "$@"
+          EOF
+          chmod +x flatpak-build/files/bin/localflix
+
+          # Desktop entry para Flatpak
+          cat << 'EOF' > flatpak-build/files/share/applications/app.localflix.LocalFlix.desktop
+          [Desktop Entry]
+          Name=LocalFlix
+          Comment=Media Player, FAST TV, Streaming & Spotify Hub
+          Exec=localflix
+          Icon=app.localflix.LocalFlix
+          Terminal=false
+          Type=Application
+          Categories=AudioVideo;Player;Recorder;
+          EOF
+
+          # Metadados e permissões do Flatpak
+          cat << 'EOF' > flatpak-build/metadata
+          [Application]
+          name=app.localflix.LocalFlix
+          runtime=org.freedesktop.Platform/x86_64/23.08
+          sdk=org.freedesktop.Sdk/x86_64/23.08
+          command=localflix
+
+          [Context]
+          shared=network;ipc;
+          sockets=x11;wayland;pulseaudio;fallback-x11;
+          devices=all;
+          features=devel;multiarch;
+          filesystems=host;xdg-run/dconf;~/.config/dconf:ro;
+          EOF
+
+          # Exportar repositório e gerar o pacote .flatpak autônomo
+          ostree init --mode=archive-z2 --repo=flatpak-repo
+          flatpak build-export flatpak-repo flatpak-build
+          flatpak build-bundle flatpak-repo artifacts/LocalFlix-Linux-x86_64.flatpak app.localflix.LocalFlix
+
+      - name: Upload Artefatos Linux (.deb, .rpm, .flatpak)
         uses: actions/upload-artifact@v4
         with:
-          name: linux-deb
-          path: artifacts/LocalFlix-Linux-amd64.deb
+          name: linux-packages
+          path: |
+            artifacts/LocalFlix-Linux-amd64.deb
+            artifacts/LocalFlix-Linux-x86_64.rpm
+            artifacts/LocalFlix-Linux-x86_64.flatpak
 
   # =========================================================================
   # 6. RELEASE: Publicar todos os binários no GitHub Releases
@@ -273,7 +354,7 @@ jobs:
       - name: Organizar Arquivos de Release
         run: |
           mkdir -p dist
-          find release-files -type f \( -name "*.exe" -o -name "*.apk" -o -name "*.dmg" -o -name "*.ipa" -o -name "*.deb" \) -exec cp {} dist/ \;
+          find release-files -type f \( -name "*.exe" -o -name "*.apk" -o -name "*.dmg" -o -name "*.ipa" -o -name "*.deb" -o -name "*.rpm" -o -name "*.flatpak" \) -exec cp {} dist/ \;
           ls -lah dist/
 
       - name: Determinar Tag da Release
@@ -300,7 +381,9 @@ jobs:
             - 🤖 **Android**: `LocalFlix-Android.apk` *(Universal APK com suporte a Smartphones, Tablets e Android TV / Leanback)*
             - 🍏 **macOS**: `LocalFlix-macOS.dmg` *(Imagem de disco Apple Silicon & Intel)*
             - 📱 **iOS**: `LocalFlix-iOS.ipa` *(Pacote de aplicativo iOS)*
-            - 🐧 **Linux**: `LocalFlix-Linux-amd64.deb` *(Pacote Debian para Ubuntu, Debian, Linux Mint)*
+            - 🐧 **Linux (.deb)**: `LocalFlix-Linux-amd64.deb` *(Ubuntu, Debian, Linux Mint, Pop!_OS)*
+            - 🎩 **Linux (.rpm)**: `LocalFlix-Linux-x86_64.rpm` *(Fedora, RHEL, openSUSE, Rocky Linux)*
+            - 📦 **Linux (Flatpak)**: `LocalFlix-Linux-x86_64.flatpak` *(Pacote universal sandbox para qualquer distribuição Linux)*
 
             ### ✨ Recursos e Destaques:
             - **Otimização de Rede & Buffer Ultra:** saturação máxima de banda para streaming HLS/DASH em 1080p FHD sem quedas de taxa de quadros.

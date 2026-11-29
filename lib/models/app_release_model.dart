@@ -82,7 +82,7 @@ class AppReleaseModel {
           foundName = a['name'] as String?;
           foundSize = size;
           break;
-        } else if (Platform.isLinux && aName.endsWith('.deb')) {
+        } else if (Platform.isLinux && (aName.endsWith('.deb') || aName.endsWith('.rpm') || aName.endsWith('.flatpak'))) {
           foundUrl = browserUrl;
           foundName = a['name'] as String?;
           foundSize = size;

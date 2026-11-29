@@ -36,6 +36,7 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
   bool _showVolumeIndicator = false;
   double _brightnessFeedback = 0.8;
   bool _showBrightnessIndicator = false;
+  double? _dragPosition;
 
   @override
   void initState() {
@@ -945,10 +946,17 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
               trackHeight: 3,
             ),
             child: Slider(
-              value: clampedPos,
+              value: (_dragPosition ?? clampedPos).clamp(0.0, durMs > 0 ? durMs : 1.0),
               max: durMs > 0 ? durMs : 1.0,
+              onChangeStart: (val) {
+                setState(() => _dragPosition = val);
+              },
               onChanged: (val) {
+                setState(() => _dragPosition = val);
+              },
+              onChangeEnd: (val) {
                 service.seekTo(Duration(milliseconds: val.toInt()));
+                setState(() => _dragPosition = null);
               },
             ),
           ),
@@ -958,7 +966,11 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  AppFormatters.formatDuration(state.position),
+                  AppFormatters.formatDuration(
+                    _dragPosition != null
+                        ? Duration(milliseconds: _dragPosition!.toInt())
+                        : state.position,
+                  ),
                   style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w500),
                 ),
                 Text(

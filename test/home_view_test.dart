@@ -105,5 +105,23 @@ void main() {
     await tester.tap(find.text('Músicas'));
     await tester.pumpAndSettle();
     expect(find.text('Músicas'), findsWidgets);
+
+    // Verify Unified Header Search Bar
+    final headerSearchField = find.widgetWithText(TextField, 'Buscar filmes, séries, canais, músicas...');
+    expect(headerSearchField, findsOneWidget);
+
+    await tester.enterText(headerSearchField, 'Sonhos');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+
+    // Verify search banner appears
+    expect(find.text('Limpar busca'), findsOneWidget);
+
+    // Tap clear search
+    await tester.tap(find.text('Limpar busca'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Limpar busca'), findsNothing);
   });
 }

@@ -28,7 +28,7 @@ class SongLyrics {
   }) {
     final List<LyricLine> parsedLines = [];
     final rawLines = lrcContent.split('\n');
-    final regex = RegExp(r'\[(\d{2}):(\d{2})\.(\d{2,3})\](.*)');
+    final regex = RegExp(r'\[(\d{1,2}):(\d{2})[.:,](\d{2,3})\](.*)');
 
     for (final line in rawLines) {
       final match = regex.firstMatch(line.trim());

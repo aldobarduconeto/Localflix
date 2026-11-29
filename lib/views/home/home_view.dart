@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:io';
 import 'dart:ui';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../controllers/app_update_controller.dart';
 import '../../controllers/audio_equalizer_controller.dart';
@@ -78,11 +82,64 @@ class _HomeViewState extends State<HomeView> {
   int _currentIndex = 0;
   bool _isSearchActive = false;
   final TextEditingController _searchFieldController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
+  Timer? _searchDebounce;
+  bool _isFullscreen = false;
+  bool _isSearchFocused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchFocusNode.addListener(() {
+      if (mounted) {
+        setState(() => _isSearchFocused = _searchFocusNode.hasFocus);
+      }
+    });
+  }
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchFieldController.dispose();
+    _searchFocusNode.dispose();
     super.dispose();
+  }
+
+  void _onSearchQueryChanged(String val) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 200), () {
+      if (!mounted) return;
+      final q = val.trim();
+      widget.libraryController.setSearchQuery(q);
+      widget.liveController.setSearchQuery(q);
+      widget.streamingController.setSearchQuery(q);
+      if (q.isNotEmpty && _currentIndex == 4) {
+        widget.onlineMusicController.search(q);
+      }
+      setState(() {
+        _isSearchActive = q.isNotEmpty;
+      });
+    });
+  }
+
+  void _clearSearch() {
+    _searchDebounce?.cancel();
+    _searchFieldController.clear();
+    widget.libraryController.setSearchQuery('');
+    widget.liveController.setSearchQuery('');
+    widget.streamingController.setSearchQuery('');
+    setState(() {
+      _isSearchActive = false;
+    });
+  }
+
+  void _toggleFullScreen() {
+    setState(() => _isFullscreen = !_isFullscreen);
+    if (_isFullscreen) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    } else {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    }
   }
 
   @override
@@ -107,173 +164,135 @@ class _HomeViewState extends State<HomeView> {
 
     final isWidescreen = MediaQuery.of(context).size.width >= 720;
 
-    return TvInputListener(
-      videoController: video,
-      audioController: audio,
-      onSearchAction: () {
-        setState(() {
-          _isSearchActive = !_isSearchActive;
-          if (!_isSearchActive) {
-            _searchFieldController.clear();
-            library.setSearchQuery('');
-            live.setSearchQuery('');
-            streaming.setSearchQuery('');
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyK, control: true): () {
+          _searchFocusNode.requestFocus();
+          _searchFieldController.selection = TextSelection(
+            baseOffset: 0,
+            extentOffset: _searchFieldController.text.length,
+          );
+        },
+        const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () {
+          _searchFocusNode.requestFocus();
+          _searchFieldController.selection = TextSelection(
+            baseOffset: 0,
+            extentOffset: _searchFieldController.text.length,
+          );
+        },
+        const SingleActivator(LogicalKeyboardKey.escape): () {
+          if (_searchFieldController.text.isNotEmpty || _searchFocusNode.hasFocus) {
+            _clearSearch();
+            _searchFocusNode.unfocus();
           }
-        });
+        },
+        const SingleActivator(LogicalKeyboardKey.f11): _toggleFullScreen,
       },
-      onBackAction: () {
-        if (_isSearchActive) {
-          setState(() {
-            _isSearchActive = false;
-            _searchFieldController.clear();
-            library.setSearchQuery('');
-            live.setSearchQuery('');
-            streaming.setSearchQuery('');
-          });
-        }
-      },
-      child: Scaffold(
-        backgroundColor: AppTheme.darkBackground,
-        appBar: isWidescreen
-            ? null
-            : PreferredSize(
-                preferredSize: const Size.fromHeight(56),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: AppTheme.darkBackground,
-                    border: Border(
-                      bottom: BorderSide(
-                        color: Colors.white.withValues(alpha: 0.06),
-                        width: 1,
-                      ),
-                    ),
-                  ),
-                  child: SafeArea(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Row(
-                        children: [
-                          _buildWindowDot(const Color(0xFFFF5F56)),
-                          const SizedBox(width: 6),
-                          _buildWindowDot(const Color(0xFFFFBD2E)),
-                          const SizedBox(width: 6),
-                          _buildWindowDot(const Color(0xFF27C93F)),
-                          const SizedBox(width: 12),
-                          const Text(
-                            'LocalFlix',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                            ),
-                          ),
-                          const Spacer(),
-                          _buildMacActionButton(
-                            icon: const Icon(Icons.settings_outlined, size: 18, color: AppTheme.textSecondary),
-                            tooltip: 'Configurações',
-                            onPressed: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (ctx) => SettingsView(
-                                    permissionsController: widget.permissionsController,
-                                    libraryController: library,
-                                    statsController: widget.statsController,
-                                    tmdbController: widget.tmdbController,
-                                    streamingController: widget.streamingController,
-                                    appUpdateController: widget.appUpdateController,
-                                    videoController: video,
+      child: TvInputListener(
+        videoController: video,
+        audioController: audio,
+        onSearchAction: () {
+          _searchFocusNode.requestFocus();
+        },
+        onBackAction: () {
+          if (_isSearchActive) {
+            _clearSearch();
+            _searchFocusNode.unfocus();
+          }
+        },
+        child: Scaffold(
+          backgroundColor: AppTheme.darkBackground,
+          body: SafeArea(
+            child: Column(
+              children: [
+                _buildUnifiedHeaderBar(context, library, video, isWidescreen),
+                if (_searchFieldController.text.trim().isNotEmpty)
+                  _buildActiveSearchBanner(library, live, streaming),
+                Expanded(
+                  child: isWidescreen
+                      ? Row(
+                          children: [
+                            _buildUnifiedSidebar(context, library),
+                            Expanded(
+                              child: Column(
+                                children: [
+                                  Expanded(child: pages[_currentIndex]),
+                                  MiniPlayer(
+                                    audioController: audio,
+                                    equalizerController: widget.equalizerController,
+                                    lyricsController: widget.lyricsController,
                                   ),
-                                ),
-                              );
-                            },
+                                ],
+                              ),
+                            ),
+                          ],
+                        )
+                      : Column(
+                          children: [
+                            Expanded(child: pages[_currentIndex]),
+                            MiniPlayer(
+                              audioController: audio,
+                              equalizerController: widget.equalizerController,
+                              lyricsController: widget.lyricsController,
+                            ),
+                          ],
+                        ),
+                ),
+              ],
+            ),
+          ),
+          bottomNavigationBar: isWidescreen
+              ? null
+              : ClipRRect(
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0C0E15).withValues(alpha: 0.94),
+                        border: Border(
+                          top: BorderSide(
+                            color: Colors.white.withValues(alpha: 0.08),
+                            width: 1,
+                          ),
+                        ),
+                      ),
+                      child: BottomNavigationBar(
+                        backgroundColor: Colors.transparent,
+                        elevation: 0,
+                        currentIndex: _currentIndex,
+                        onTap: (index) => setState(() => _currentIndex = index),
+                        items: const [
+                          BottomNavigationBarItem(
+                            icon: Icon(Icons.explore_outlined),
+                            activeIcon: Icon(Icons.explore_rounded),
+                            label: 'Início',
+                          ),
+                          BottomNavigationBarItem(
+                            icon: Icon(Icons.live_tv_outlined),
+                            activeIcon: Icon(Icons.live_tv_rounded),
+                            label: 'Ao Vivo',
+                          ),
+                          BottomNavigationBarItem(
+                            icon: Icon(Icons.play_circle_outline_rounded),
+                            activeIcon: Icon(Icons.play_circle_filled_rounded),
+                            label: 'Streaming',
+                          ),
+                          BottomNavigationBarItem(
+                            icon: Icon(Icons.folder_open_outlined),
+                            activeIcon: Icon(Icons.folder_rounded),
+                            label: 'Locais',
+                          ),
+                          BottomNavigationBarItem(
+                            icon: Icon(Icons.music_note_outlined),
+                            activeIcon: Icon(Icons.music_note_rounded),
+                            label: 'Músicas',
                           ),
                         ],
                       ),
                     ),
                   ),
                 ),
-              ),
-        body: isWidescreen
-            ? Row(
-                children: [
-                  _buildMacOsSidebar(context, library, live, streaming),
-                  Expanded(
-                    child: Column(
-                      children: [
-                        _buildMacOsContentHeader(context, library, video),
-                        Expanded(child: pages[_currentIndex]),
-                        MiniPlayer(
-                          audioController: audio,
-                          equalizerController: widget.equalizerController,
-                          lyricsController: widget.lyricsController,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              )
-            : Column(
-                children: [
-                  Expanded(child: pages[_currentIndex]),
-                  MiniPlayer(
-                    audioController: audio,
-                    equalizerController: widget.equalizerController,
-                    lyricsController: widget.lyricsController,
-                  ),
-                ],
-              ),
-        bottomNavigationBar: isWidescreen
-            ? null
-            : ClipRRect(
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0C0E15).withValues(alpha: 0.94),
-                      border: Border(
-                        top: BorderSide(
-                          color: Colors.white.withValues(alpha: 0.08),
-                          width: 1,
-                        ),
-                      ),
-                    ),
-                    child: BottomNavigationBar(
-                      backgroundColor: Colors.transparent,
-                      elevation: 0,
-                      currentIndex: _currentIndex,
-                      onTap: (index) => setState(() => _currentIndex = index),
-                      items: const [
-                        BottomNavigationBarItem(
-                          icon: Icon(Icons.explore_outlined),
-                          activeIcon: Icon(Icons.explore_rounded),
-                          label: 'Início',
-                        ),
-                        BottomNavigationBarItem(
-                          icon: Icon(Icons.live_tv_outlined),
-                          activeIcon: Icon(Icons.live_tv_rounded),
-                          label: 'Ao Vivo',
-                        ),
-                        BottomNavigationBarItem(
-                          icon: Icon(Icons.play_circle_outline_rounded),
-                          activeIcon: Icon(Icons.play_circle_filled_rounded),
-                          label: 'Streaming',
-                        ),
-                        BottomNavigationBarItem(
-                          icon: Icon(Icons.folder_open_outlined),
-                          activeIcon: Icon(Icons.folder_rounded),
-                          label: 'Locais',
-                        ),
-                        BottomNavigationBarItem(
-                          icon: Icon(Icons.music_note_outlined),
-                          activeIcon: Icon(Icons.music_note_rounded),
-                          label: 'Músicas',
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+        ),
       ),
     );
   }
@@ -296,16 +315,447 @@ class _HomeViewState extends State<HomeView> {
     );
   }
 
-  Widget _buildMacOsSidebar(
+  Widget _buildUnifiedHeaderBar(
     BuildContext context,
+    MediaLibraryController library,
+    VideoPlayerControllerService video,
+    bool isWidescreen,
+  ) {
+    const tabTitles = [
+      'Início',
+      'Canais Ao Vivo',
+      'Streaming Grátis',
+      'Biblioteca Local',
+      'Músicas',
+    ];
+
+    final isMac = !kIsWeb && Platform.isMacOS;
+
+    return Container(
+      height: 58,
+      padding: EdgeInsets.symmetric(horizontal: isWidescreen ? 16 : 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0F111A),
+        border: Border(
+          bottom: BorderSide(
+            color: Colors.white.withValues(alpha: 0.08),
+            width: 1,
+          ),
+        ),
+      ),
+      child: Row(
+        children: [
+          // Left: Native macOS traffic lights if on Mac, or App Brand
+          if (isMac) ...[
+            Row(
+              children: [
+                _buildWindowDot(const Color(0xFFFF5F56)),
+                const SizedBox(width: 6),
+                _buildWindowDot(const Color(0xFFFFBD2E)),
+                const SizedBox(width: 6),
+                _buildWindowDot(const Color(0xFF27C93F)),
+                const SizedBox(width: 12),
+              ],
+            ),
+          ],
+
+          // App Brand Logo
+          InkWell(
+            onTap: () => setState(() => _currentIndex = 0),
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                    decoration: BoxDecoration(
+                      gradient: AppTheme.primaryGradient,
+                      borderRadius: BorderRadius.circular(6),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppTheme.primaryRed.withValues(alpha: 0.4),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: const Text(
+                      'LOCAL',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.8,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  const Text(
+                    'FLIX',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.6,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          if (isWidescreen) ...[
+            const SizedBox(width: 14),
+            Container(
+              height: 20,
+              width: 1,
+              color: Colors.white.withValues(alpha: 0.12),
+            ),
+            const SizedBox(width: 14),
+            // Current Section Breadcrumb Pill
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.05),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.08),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 7,
+                    height: 7,
+                    decoration: const BoxDecoration(
+                      color: AppTheme.accentCyan,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 7),
+                  Text(
+                    tabTitles[_currentIndex],
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+
+          const SizedBox(width: 16),
+
+          // Center: Expanded / Spacious Modern Search Bar
+          Expanded(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 500),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: _isSearchFocused
+                        ? const Color(0xFF1B1E2D)
+                        : Colors.white.withValues(alpha: 0.06),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: _isSearchFocused
+                          ? AppTheme.accentCyan.withValues(alpha: 0.8)
+                          : (_searchFieldController.text.isNotEmpty
+                              ? AppTheme.accentCyan.withValues(alpha: 0.4)
+                              : Colors.white.withValues(alpha: 0.1)),
+                      width: _isSearchFocused ? 1.4 : 1.0,
+                    ),
+                    boxShadow: _isSearchFocused
+                        ? [
+                            BoxShadow(
+                              color: AppTheme.accentCyan.withValues(alpha: 0.15),
+                              blurRadius: 10,
+                              spreadRadius: 1,
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Row(
+                    children: [
+                      const SizedBox(width: 12),
+                      Icon(
+                        Icons.search_rounded,
+                        size: 18,
+                        color: _isSearchFocused ? AppTheme.accentCyan : AppTheme.textSecondary,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: _searchFieldController,
+                          focusNode: _searchFocusNode,
+                          style: const TextStyle(color: Colors.white, fontSize: 13),
+                          decoration: InputDecoration(
+                            hintText: isWidescreen
+                                ? 'Buscar filmes, séries, canais, músicas...'
+                                : 'Buscar mídia...',
+                            hintStyle: const TextStyle(
+                              color: AppTheme.textMuted,
+                              fontSize: 12.5,
+                            ),
+                            border: InputBorder.none,
+                            isDense: true,
+                            contentPadding: EdgeInsets.zero,
+                          ),
+                          onChanged: _onSearchQueryChanged,
+                        ),
+                      ),
+                      if (_searchFieldController.text.isNotEmpty) ...[
+                        Tooltip(
+                          message: 'Limpar busca (Esc)',
+                          child: InkWell(
+                            onTap: _clearSearch,
+                            borderRadius: BorderRadius.circular(12),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              child: Container(
+                                padding: const EdgeInsets.all(2),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.12),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(Icons.close_rounded, size: 14, color: Colors.white70),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                      ] else if (isWidescreen) ...[
+                        // Keyboard shortcut hint
+                        Container(
+                          margin: const EdgeInsets.only(right: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.12),
+                              width: 0.8,
+                            ),
+                          ),
+                          child: Text(
+                            isMac ? '⌘K' : 'Ctrl + K',
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.textMuted,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(width: 16),
+
+          // Right: Action Tools
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildMacActionButton(
+                icon: const Icon(Icons.cast_rounded, size: 18, color: AppTheme.textSecondary),
+                tooltip: 'Transmitir / Cast',
+                onPressed: () {
+                  final cast = widget.castController ?? CastController();
+                  CastDeviceSheet.show(context, cast, 'LocalFlix Hub');
+                },
+              ),
+              const SizedBox(width: 6),
+              _buildMacActionButton(
+                icon: const Icon(Icons.tune_rounded, size: 18, color: AppTheme.textSecondary),
+                tooltip: 'Equalizador de Áudio',
+                onPressed: () {
+                  final eq = widget.equalizerController ?? AudioEqualizerController();
+                  AudioEqualizerSheet.show(context, eq);
+                },
+              ),
+              const SizedBox(width: 6),
+              _buildMacActionButton(
+                icon: const Icon(Icons.bar_chart_rounded, size: 18, color: AppTheme.textSecondary),
+                tooltip: 'Estatísticas & Histórico',
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (ctx) => StatsHistoryView(statsController: widget.statsController),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(width: 6),
+              _buildMacActionButton(
+                icon: const Icon(Icons.add_rounded, size: 20, color: Colors.white),
+                tooltip: 'Importar Mídia Local',
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (ctx) => ImportMediaView(libraryController: library),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(width: 6),
+              _buildMacActionButton(
+                icon: const Icon(Icons.settings_outlined, size: 18, color: AppTheme.textSecondary),
+                tooltip: 'Configurações',
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (ctx) => SettingsView(
+                        permissionsController: widget.permissionsController,
+                        libraryController: library,
+                        statsController: widget.statsController,
+                        tmdbController: widget.tmdbController,
+                        streamingController: widget.streamingController,
+                        appUpdateController: widget.appUpdateController,
+                        videoController: video,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              if (isWidescreen) ...[
+                const SizedBox(width: 6),
+                _buildMacActionButton(
+                  icon: Icon(
+                    _isFullscreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded,
+                    size: 19,
+                    color: _isFullscreen ? AppTheme.accentCyan : AppTheme.textSecondary,
+                  ),
+                  tooltip: _isFullscreen ? 'Sair da Tela Cheia (F11)' : 'Tela Cheia (F11)',
+                  onPressed: _toggleFullScreen,
+                ),
+              ],
+              ListenableBuilder(
+                listenable: widget.appUpdateController,
+                builder: (ctx, _) {
+                  if (!widget.appUpdateController.hasUpdate) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: _buildMacActionButton(
+                      icon: const Icon(Icons.system_update_rounded, size: 18, color: Colors.greenAccent),
+                      tooltip: 'Nova Versão Disponível',
+                      onPressed: () => UpdateDialog.show(context, widget.appUpdateController),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActiveSearchBanner(
     MediaLibraryController library,
     LiveTvController live,
     FreeStreamingController streaming,
   ) {
+    final q = _searchFieldController.text.trim();
+    final totalMatches = library.filteredMovies.length +
+        library.filteredSeries.length +
+        library.filteredSongs.length +
+        live.filteredChannels.length +
+        streaming.filteredCatalog.length;
+
     return Container(
-      width: 230,
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFF14161F),
+        color: AppTheme.accentCyan.withValues(alpha: 0.09),
+        border: Border(
+          bottom: BorderSide(
+            color: AppTheme.accentCyan.withValues(alpha: 0.22),
+            width: 1,
+          ),
+        ),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.filter_alt_rounded, size: 16, color: AppTheme.accentCyan),
+          const SizedBox(width: 8),
+          Text(
+            'Buscando por: ',
+            style: TextStyle(
+              fontSize: 12,
+              color: Colors.white.withValues(alpha: 0.7),
+            ),
+          ),
+          Flexible(
+            child: Text(
+              '"$q"',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+            decoration: BoxDecoration(
+              color: AppTheme.accentCyan.withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              '$totalMatches resultado${totalMatches == 1 ? '' : 's'}',
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.accentCyan,
+              ),
+            ),
+          ),
+          const Spacer(),
+          TextButton.icon(
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            onPressed: _clearSearch,
+            icon: const Icon(Icons.close_rounded, size: 14, color: Colors.white70),
+            label: const Text(
+              'Limpar busca',
+              style: TextStyle(fontSize: 11.5, color: Colors.white70),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildUnifiedSidebar(
+    BuildContext context,
+    MediaLibraryController library,
+  ) {
+    return Container(
+      width: 220,
+      decoration: BoxDecoration(
+        color: const Color(0xFF13151E),
         border: Border(
           right: BorderSide(
             color: Colors.white.withValues(alpha: 0.08),
@@ -316,114 +766,11 @@ class _HomeViewState extends State<HomeView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SizedBox(height: 16),
-          // macOS Window Controls & Logo
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(
-              children: [
-                _buildWindowDot(const Color(0xFFFF5F56)),
-                const SizedBox(width: 6),
-                _buildWindowDot(const Color(0xFFFFBD2E)),
-                const SizedBox(width: 6),
-                _buildWindowDot(const Color(0xFF27C93F)),
-                const SizedBox(width: 12),
-                Flexible(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          gradient: AppTheme.primaryGradient,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: const Text(
-                          'LOCAL',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.8,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      const Text(
-                        'FLIX',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1.5,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-
-          // macOS Clean Search Field
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Container(
-              height: 32,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.06),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.08),
-                  width: 0.8,
-                ),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Row(
-                children: [
-                  const Icon(Icons.search_rounded, size: 16, color: AppTheme.textMuted),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: TextField(
-                      controller: _searchFieldController,
-                      style: const TextStyle(color: Colors.white, fontSize: 12.5),
-                      decoration: const InputDecoration(
-                        hintText: 'Buscar...',
-                        hintStyle: TextStyle(color: AppTheme.textMuted, fontSize: 12),
-                        border: InputBorder.none,
-                        isDense: true,
-                        contentPadding: EdgeInsets.zero,
-                      ),
-                      onChanged: (val) {
-                        library.setSearchQuery(val);
-                        live.setSearchQuery(val);
-                        streaming.setSearchQuery(val);
-                        setState(() {});
-                      },
-                    ),
-                  ),
-                  if (_searchFieldController.text.isNotEmpty)
-                    GestureDetector(
-                      onTap: () {
-                        _searchFieldController.clear();
-                        library.setSearchQuery('');
-                        live.setSearchQuery('');
-                        streaming.setSearchQuery('');
-                        setState(() {});
-                      },
-                      child: const Icon(Icons.close_rounded, size: 14, color: AppTheme.textMuted),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-
-          // Nav Items
+          const SizedBox(height: 12),
+          // Navigation sections
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
               children: [
                 _buildSidebarSectionLabel('DESCUBRA'),
                 _buildSidebarItem(
@@ -464,7 +811,7 @@ class _HomeViewState extends State<HomeView> {
 
           // Bottom Settings / Profile
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
             decoration: BoxDecoration(
               border: Border(
                 top: BorderSide(
@@ -531,7 +878,7 @@ class _HomeViewState extends State<HomeView> {
 
   Widget _buildSidebarSectionLabel(String title) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+      padding: const EdgeInsets.fromLTRB(10, 10, 10, 4),
       child: Text(
         title,
         style: const TextStyle(
@@ -560,7 +907,7 @@ class _HomeViewState extends State<HomeView> {
           borderRadius: BorderRadius.circular(8),
           hoverColor: Colors.white.withValues(alpha: 0.04),
           child: Container(
-            height: 34,
+            height: 36,
             padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(
               color: isSelected
@@ -596,109 +943,6 @@ class _HomeViewState extends State<HomeView> {
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildMacOsContentHeader(
-    BuildContext context,
-    MediaLibraryController library,
-    VideoPlayerControllerService video,
-  ) {
-    const tabTitles = [
-      'Início',
-      'Canais Ao Vivo',
-      'Streaming Grátis',
-      'Biblioteca Local',
-      'Músicas',
-    ];
-
-    return Container(
-      height: 52,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      decoration: BoxDecoration(
-        color: AppTheme.darkBackground,
-        border: Border(
-          bottom: BorderSide(
-            color: Colors.white.withValues(alpha: 0.06),
-            width: 1,
-          ),
-        ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            tabTitles[_currentIndex],
-            style: const TextStyle(
-              fontSize: 19,
-              fontWeight: FontWeight.w800,
-              color: Colors.white,
-              letterSpacing: -0.3,
-            ),
-          ),
-          Row(
-            children: [
-              _buildMacActionButton(
-                icon: const Icon(Icons.cast_rounded, size: 18, color: AppTheme.textSecondary),
-                tooltip: 'Transmitir / Cast',
-                onPressed: () {
-                  final cast = widget.castController ?? CastController();
-                  CastDeviceSheet.show(context, cast, 'LocalFlix Hub');
-                },
-              ),
-              const SizedBox(width: 6),
-              _buildMacActionButton(
-                icon: const Icon(Icons.tune_rounded, size: 18, color: AppTheme.textSecondary),
-                tooltip: 'Equalizador de Áudio',
-                onPressed: () {
-                  final eq = widget.equalizerController ?? AudioEqualizerController();
-                  AudioEqualizerSheet.show(context, eq);
-                },
-              ),
-              const SizedBox(width: 6),
-              _buildMacActionButton(
-                icon: const Icon(Icons.bar_chart_rounded, size: 18, color: AppTheme.textSecondary),
-                tooltip: 'Estatísticas & Histórico',
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (ctx) => StatsHistoryView(statsController: widget.statsController),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(width: 6),
-              _buildMacActionButton(
-                icon: const Icon(Icons.add_rounded, size: 20, color: Colors.white),
-                tooltip: 'Importar Mídia Local',
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (ctx) => ImportMediaView(libraryController: library),
-                    ),
-                  );
-                },
-              ),
-              ListenableBuilder(
-                listenable: widget.appUpdateController,
-                builder: (ctx, _) {
-                  if (!widget.appUpdateController.hasUpdate) return const SizedBox.shrink();
-                  return Padding(
-                    padding: const EdgeInsets.only(left: 6),
-                    child: _buildMacActionButton(
-                      icon: const Icon(Icons.system_update_rounded, size: 18, color: Colors.greenAccent),
-                      tooltip: 'Nova Versão Disponível',
-                      onPressed: () => UpdateDialog.show(context, widget.appUpdateController),
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }

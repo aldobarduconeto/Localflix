@@ -26,9 +26,14 @@ class SubtitleController extends ChangeNotifier {
     }
 
     String? foundText;
+    final posMs = position.inMilliseconds;
+    final offset = _settings.syncOffsetMs;
     for (final sub in _subtitles) {
-      if (sub.isActiveAt(position, offsetMs: _settings.syncOffsetMs)) {
+      if (sub.isActiveAt(position, offsetMs: offset)) {
         foundText = sub.text;
+        break;
+      }
+      if (sub.start.inMilliseconds - offset > posMs + 1000) {
         break;
       }
     }

@@ -1142,11 +1142,11 @@ class _SettingsViewState extends State<SettingsView> {
                       if (!mounted) return;
                       if (appUpdate.hasUpdate) {
                         UpdateDialog.show(context, appUpdate);
-                      } else if (!appUpdate.hasUpdate && appUpdate.errorMessage == null) {
+                      } else {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Você já está utilizando a versão mais recente!'),
-                            backgroundColor: Color(0xFF1E1E2C),
+                          SnackBar(
+                            content: Text(appUpdate.statusMessage ?? 'Você já está utilizando a versão mais recente!'),
+                            backgroundColor: const Color(0xFF1E1E2C),
                           ),
                         );
                       }
