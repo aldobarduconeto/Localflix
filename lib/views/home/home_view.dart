@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../controllers/app_update_controller.dart';
@@ -18,6 +17,7 @@ import '../../controllers/permissions_controller.dart';
 import '../../controllers/stats_history_controller.dart';
 import '../../controllers/tmdb_controller.dart';
 import '../../controllers/video_player_controller_service.dart';
+import '../../models/media_type.dart';
 import '../../models/free_streaming_model.dart';
 import '../../models/live_channel_model.dart';
 import '../../services/tv_input_service.dart';
@@ -38,6 +38,12 @@ import '../settings/settings_view.dart';
 import '../stats/stats_history_view.dart';
 import '../streaming/free_streaming_detail_view.dart';
 import '../streaming/free_streaming_view.dart';
+import '../../controllers/continue_watching_controller.dart';
+import '../../controllers/watchlist_controller.dart';
+import '../../widgets/continue_watching_card.dart';
+import '../../widgets/mini_video_player_overlay.dart';
+import '../../widgets/desktop_keyboard_shortcuts_handler.dart';
+import '../search/universal_search_view.dart';
 import 'local_media_library_tab.dart';
 
 class HomeView extends StatefulWidget {
@@ -52,6 +58,8 @@ class HomeView extends StatefulWidget {
   final OnlineMusicController onlineMusicController;
   final TmdbController tmdbController;
   final AppUpdateController appUpdateController;
+  final ContinueWatchingController continueWatchingController;
+  final WatchlistController watchlistController;
   final AudioEqualizerController? equalizerController;
   final CastController? castController;
   final LyricsController? lyricsController;
@@ -69,6 +77,8 @@ class HomeView extends StatefulWidget {
     required this.onlineMusicController,
     required this.tmdbController,
     required this.appUpdateController,
+    required this.continueWatchingController,
+    required this.watchlistController,
     this.equalizerController,
     this.castController,
     this.lyricsController,
@@ -188,33 +198,59 @@ class _HomeViewState extends State<HomeView> {
         },
         const SingleActivator(LogicalKeyboardKey.f11): _toggleFullScreen,
       },
-      child: TvInputListener(
+      child: DesktopKeyboardShortcutsHandler(
         videoController: video,
         audioController: audio,
-        onSearchAction: () {
-          _searchFocusNode.requestFocus();
-        },
-        onBackAction: () {
-          if (_isSearchActive) {
-            _clearSearch();
-            _searchFocusNode.unfocus();
-          }
-        },
-        child: Scaffold(
-          backgroundColor: AppTheme.darkBackground,
-          body: SafeArea(
-            child: Column(
-              children: [
-                _buildUnifiedHeaderBar(context, library, video, isWidescreen),
-                if (_searchFieldController.text.trim().isNotEmpty)
-                  _buildActiveSearchBanner(library, live, streaming),
-                Expanded(
-                  child: isWidescreen
-                      ? Row(
-                          children: [
-                            _buildUnifiedSidebar(context, library),
-                            Expanded(
-                              child: Column(
+        child: TvInputListener(
+          videoController: video,
+          audioController: audio,
+          onSearchAction: () {
+            UniversalSearchView.show(
+              context,
+              libraryController: library,
+              liveController: live,
+              streamingController: streaming,
+              videoController: video,
+              audioController: audio,
+              initialQuery: _searchFieldController.text,
+            );
+          },
+          onBackAction: () {
+            if (_isSearchActive) {
+              _clearSearch();
+              _searchFocusNode.unfocus();
+            }
+          },
+          child: Stack(
+            children: [
+              Scaffold(
+                backgroundColor: AppTheme.darkBackground,
+                body: SafeArea(
+                  child: Column(
+                    children: [
+                      _buildUnifiedHeaderBar(context, library, video, live, streaming, audio, isWidescreen),
+                      if (_searchFieldController.text.trim().isNotEmpty)
+                        _buildActiveSearchBanner(library, live, streaming),
+                      Expanded(
+                        child: isWidescreen
+                            ? Row(
+                                children: [
+                                  _buildUnifiedSidebar(context, library),
+                                  Expanded(
+                                    child: Column(
+                                      children: [
+                                        Expanded(child: pages[_currentIndex]),
+                                        MiniPlayer(
+                                          audioController: audio,
+                                          equalizerController: widget.equalizerController,
+                                          lyricsController: widget.lyricsController,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : Column(
                                 children: [
                                   Expanded(child: pages[_currentIndex]),
                                   MiniPlayer(
@@ -224,74 +260,67 @@ class _HomeViewState extends State<HomeView> {
                                   ),
                                 ],
                               ),
-                            ),
-                          ],
-                        )
-                      : Column(
-                          children: [
-                            Expanded(child: pages[_currentIndex]),
-                            MiniPlayer(
-                              audioController: audio,
-                              equalizerController: widget.equalizerController,
-                              lyricsController: widget.lyricsController,
-                            ),
-                          ],
-                        ),
-                ),
-              ],
-            ),
-          ),
-          bottomNavigationBar: isWidescreen
-              ? null
-              : ClipRRect(
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF0C0E15).withValues(alpha: 0.94),
-                        border: Border(
-                          top: BorderSide(
-                            color: Colors.white.withValues(alpha: 0.08),
-                            width: 1,
-                          ),
-                        ),
                       ),
-                      child: BottomNavigationBar(
-                        backgroundColor: Colors.transparent,
-                        elevation: 0,
-                        currentIndex: _currentIndex,
-                        onTap: (index) => setState(() => _currentIndex = index),
-                        items: const [
-                          BottomNavigationBarItem(
-                            icon: Icon(Icons.explore_outlined),
-                            activeIcon: Icon(Icons.explore_rounded),
-                            label: 'Início',
-                          ),
-                          BottomNavigationBarItem(
-                            icon: Icon(Icons.live_tv_outlined),
-                            activeIcon: Icon(Icons.live_tv_rounded),
-                            label: 'Ao Vivo',
-                          ),
-                          BottomNavigationBarItem(
-                            icon: Icon(Icons.play_circle_outline_rounded),
-                            activeIcon: Icon(Icons.play_circle_filled_rounded),
-                            label: 'Streaming',
-                          ),
-                          BottomNavigationBarItem(
-                            icon: Icon(Icons.folder_open_outlined),
-                            activeIcon: Icon(Icons.folder_rounded),
-                            label: 'Locais',
-                          ),
-                          BottomNavigationBarItem(
-                            icon: Icon(Icons.music_note_outlined),
-                            activeIcon: Icon(Icons.music_note_rounded),
-                            label: 'Músicas',
-                          ),
-                        ],
-                      ),
-                    ),
+                    ],
                   ),
                 ),
+                bottomNavigationBar: isWidescreen
+                    ? null
+                    : ClipRRect(
+                        child: BackdropFilter(
+                          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF0C0E15).withValues(alpha: 0.94),
+                              border: Border(
+                                top: BorderSide(
+                                  color: Colors.white.withValues(alpha: 0.08),
+                                  width: 1,
+                                ),
+                              ),
+                            ),
+                            child: BottomNavigationBar(
+                              backgroundColor: Colors.transparent,
+                              elevation: 0,
+                              currentIndex: _currentIndex,
+                              onTap: (index) => setState(() => _currentIndex = index),
+                              items: const [
+                                BottomNavigationBarItem(
+                                  icon: Icon(Icons.explore_outlined),
+                                  activeIcon: Icon(Icons.explore_rounded),
+                                  label: 'Início',
+                                ),
+                                BottomNavigationBarItem(
+                                  icon: Icon(Icons.live_tv_outlined),
+                                  activeIcon: Icon(Icons.live_tv_rounded),
+                                  label: 'Ao Vivo',
+                                ),
+                                BottomNavigationBarItem(
+                                  icon: Icon(Icons.play_circle_outline_rounded),
+                                  activeIcon: Icon(Icons.play_circle_filled_rounded),
+                                  label: 'Streaming',
+                                ),
+                                BottomNavigationBarItem(
+                                  icon: Icon(Icons.folder_open_outlined),
+                                  activeIcon: Icon(Icons.folder_rounded),
+                                  label: 'Locais',
+                                ),
+                                BottomNavigationBarItem(
+                                  icon: Icon(Icons.music_note_outlined),
+                                  activeIcon: Icon(Icons.music_note_rounded),
+                                  label: 'Músicas',
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+              ),
+
+              // Mini Player Flutuante (Picture-in-Picture)
+              MiniVideoPlayerOverlay(videoController: video),
+            ],
+          ),
         ),
       ),
     );
@@ -319,17 +348,20 @@ class _HomeViewState extends State<HomeView> {
     BuildContext context,
     MediaLibraryController library,
     VideoPlayerControllerService video,
+    LiveTvController live,
+    FreeStreamingController streaming,
+    AudioPlayerControllerService audio,
     bool isWidescreen,
   ) {
     const tabTitles = [
       'Início',
       'Canais Ao Vivo',
-      'Streaming Grátis',
+      'Streaming',
       'Biblioteca Local',
       'Músicas',
     ];
 
-    final isMac = !kIsWeb && Platform.isMacOS;
+    final isMac = Platform.isMacOS;
     final screenWidth = MediaQuery.of(context).size.width;
     final isCompact = screenWidth < 680;
 
@@ -559,25 +591,38 @@ class _HomeViewState extends State<HomeView> {
                         ),
                         const SizedBox(width: 4),
                       ] else if (isWidescreen) ...[
-                        // Keyboard shortcut hint
-                        Container(
-                          margin: const EdgeInsets.only(right: 8),
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.12),
-                              width: 0.8,
+                        // Keyboard shortcut hint - Clicar abre a Busca Global Universal
+                        GestureDetector(
+                          onTap: () {
+                            UniversalSearchView.show(
+                              context,
+                              libraryController: library,
+                              liveController: live,
+                              streamingController: streaming,
+                              videoController: video,
+                              audioController: audio,
+                              initialQuery: _searchFieldController.text,
+                            );
+                          },
+                          child: Container(
+                            margin: const EdgeInsets.only(right: 8),
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.12),
+                                width: 0.8,
+                              ),
                             ),
-                          ),
-                          child: Text(
-                            isMac ? '⌘K' : 'Ctrl + K',
-                            style: const TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: AppTheme.textMuted,
-                              letterSpacing: 0.5,
+                            child: Text(
+                              isMac ? '⌘K' : 'Ctrl + K',
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: AppTheme.textMuted,
+                                letterSpacing: 0.5,
+                              ),
                             ),
                           ),
                         ),
@@ -596,6 +641,30 @@ class _HomeViewState extends State<HomeView> {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                _buildMacActionButton(
+                  icon: const Icon(Icons.manage_search_rounded, size: 19, color: AppTheme.accentCyan),
+                  tooltip: 'Busca Global Universal (Ctrl+K)',
+                  onPressed: () {
+                    UniversalSearchView.show(
+                      context,
+                      libraryController: library,
+                      liveController: live,
+                      streamingController: streaming,
+                      videoController: video,
+                      audioController: audio,
+                      initialQuery: _searchFieldController.text,
+                    );
+                  },
+                ),
+                const SizedBox(width: 6),
+                _buildMacActionButton(
+                  icon: const Icon(Icons.bookmarks_rounded, size: 18, color: AppTheme.textSecondary),
+                  tooltip: 'Minha Lista',
+                  onPressed: () {
+                    setState(() => _currentIndex = 0);
+                  },
+                ),
+                const SizedBox(width: 6),
                 _buildMacActionButton(
                   icon: const Icon(Icons.cast_rounded, size: 18, color: AppTheme.textSecondary),
                   tooltip: 'Transmitir / Cast',
@@ -1165,18 +1234,26 @@ class _HomeViewState extends State<HomeView> {
     FreeStreamingController streaming,
   ) {
     return ListenableBuilder(
-      listenable: Listenable.merge([library, live, streaming]),
+      listenable: Listenable.merge([
+        library,
+        live,
+        streaming,
+        widget.continueWatchingController,
+        widget.watchlistController,
+      ]),
       builder: (context, _) {
         if (library.isLoading) {
           return const Center(child: CircularProgressIndicator(color: AppTheme.primaryRed));
         }
 
-        final continueWatching = library.continueWatchingMovies;
         final liveChannels = live.channels.take(8).toList();
         final freeItems = streaming.catalog.take(8).toList();
         final localMovies = library.filteredMovies;
         final localSeries = library.filteredSeries;
         final songs = library.filteredSongs;
+        final continueWatching = library.continueWatching;
+        final continueItems = widget.continueWatchingController.items;
+        final watchlistItems = widget.watchlistController.items;
 
         final heroItem = freeItems.isNotEmpty ? freeItems.first : null;
 
@@ -1186,6 +1263,8 @@ class _HomeViewState extends State<HomeView> {
             await library.initialize();
             await live.initialize();
             await streaming.initialize();
+            await widget.continueWatchingController.initialize();
+            await widget.watchlistController.initialize();
           },
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -1197,6 +1276,109 @@ class _HomeViewState extends State<HomeView> {
                   _buildHeroBanner(context, heroItem, video),
 
                 const SizedBox(height: 20),
+
+                // --- SEÇÃO: CONTINUAR ASSISTINDO (MEMÓRIA DE POSIÇÃO E EPISÓDIO) ---
+                if (continueItems.isNotEmpty) ...[
+                  _buildSectionHeader(
+                    context,
+                    title: 'Continuar Assistindo',
+                    badge: '${continueItems.length} EM PROGRESSO',
+                  ),
+                  SizedBox(
+                    height: 155,
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      itemCount: continueItems.length,
+                      itemBuilder: (ctx, index) {
+                        final item = continueItems[index];
+                        return ContinueWatchingCard(
+                          item: item,
+                          onTap: () async {
+                            await video.resumeContinueWatching(item, streamingController: streaming);
+                            if (context.mounted) {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (c) => LocalVideoPlayerView(
+                                    videoController: video,
+                                    bookmarkController: widget.bookmarkController,
+                                    castController: widget.castController,
+                                  ),
+                                ),
+                              );
+                            }
+                          },
+                          onRemove: () => widget.continueWatchingController.remove(item.id),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                ],
+
+                // --- SEÇÃO: MINHA LISTA (WATCHLIST UNIFICADA) ---
+                if (watchlistItems.isNotEmpty) ...[
+                  _buildSectionHeader(
+                    context,
+                    title: 'Minha Lista',
+                    badge: '${watchlistItems.length} SALVOS',
+                  ),
+                  SizedBox(
+                    height: 204,
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      itemCount: watchlistItems.length,
+                      itemBuilder: (ctx, index) {
+                        final item = watchlistItems[index];
+                        return MediaCard(
+                          title: item.title,
+                          subtitle: item.subtitle,
+                          tag: item.mediaType.name.toUpperCase(),
+                          posterUrl: item.posterUrl,
+                          defaultIcon: Icons.bookmark_rounded,
+                          onTap: () {
+                            if (item.mediaType == MediaType.movie) {
+                              try {
+                                final mov = library.movies.firstWhere((m) => m.id == item.mediaId);
+                                video.openMovie(mov);
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (c) => LocalVideoPlayerView(
+                                      videoController: video,
+                                      bookmarkController: widget.bookmarkController,
+                                      castController: widget.castController,
+                                    ),
+                                  ),
+                                );
+                              } catch (_) {}
+                            } else if (item.mediaType == MediaType.series) {
+                              try {
+                                final s = library.series.firstWhere((ser) => ser.id == item.mediaId);
+                                if (s.episodes.isNotEmpty) {
+                                  video.openEpisode(s, s.episodes.first);
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (c) => LocalVideoPlayerView(
+                                        videoController: video,
+                                        bookmarkController: widget.bookmarkController,
+                                        castController: widget.castController,
+                                      ),
+                                    ),
+                                  );
+                                }
+                              } catch (_) {}
+                            }
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                ],
 
                 // --- SEÇÃO: CANAIS AO VIVO EM DESTAQUE ---
                 _buildSectionHeader(
@@ -1348,11 +1530,11 @@ class _HomeViewState extends State<HomeView> {
                 ),
                 const SizedBox(height: 24),
 
-                // --- SEÇÃO: STREAMING GRÁTIS EM DESTAQUE ---
+                // --- SEÇÃO: STREAMING EM DESTAQUE ---
                 _buildSectionHeader(
                   context,
-                  title: 'Streaming Grátis Sem Login',
-                  badge: '100% GRÁTIS',
+                  title: 'Catálogo Streaming',
+                  badge: 'ON DEMAND',
                   onSeeAll: () => setState(() => _currentIndex = 2),
                 ),
                 SizedBox(
@@ -1705,7 +1887,7 @@ class _HomeViewState extends State<HomeView> {
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: const Text(
-                        'SEM LOGIN • 100% GRÁTIS',
+                        'ON DEMAND • HD',
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 9.5,
@@ -1860,7 +2042,7 @@ class _HomeViewState extends State<HomeView> {
     BuildContext context, {
     required String title,
     String? badge,
-    required VoidCallback onSeeAll,
+    VoidCallback? onSeeAll,
   }) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -1916,35 +2098,36 @@ class _HomeViewState extends State<HomeView> {
               ],
             ),
           ),
-          TvFocusable(
-            onTap: onSeeAll,
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.08),
-                  width: 1,
+          if (onSeeAll != null)
+            TvFocusable(
+              onTap: onSeeAll,
+              borderRadius: BorderRadius.circular(16),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.05),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.08),
+                    width: 1,
+                  ),
+                ),
+                child: const Row(
+                  children: [
+                    Text(
+                      'Ver Todos',
+                      style: TextStyle(
+                        color: AppTheme.accentCyan,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    SizedBox(width: 4),
+                    Icon(Icons.arrow_forward_ios_rounded, size: 10, color: AppTheme.accentCyan),
+                  ],
                 ),
               ),
-              child: const Row(
-                children: [
-                  Text(
-                    'Ver Todos',
-                    style: TextStyle(
-                      color: AppTheme.accentCyan,
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  SizedBox(width: 4),
-                  Icon(Icons.arrow_forward_ios_rounded, size: 10, color: AppTheme.accentCyan),
-                ],
-              ),
             ),
-          ),
         ],
       ),
     );

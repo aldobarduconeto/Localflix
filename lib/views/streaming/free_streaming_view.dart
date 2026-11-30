@@ -108,12 +108,12 @@ class FreeStreamingView extends StatelessWidget {
                         onTap: () => streamingController.setSelectedType(null),
                       ),
                       _buildSegmentedTab(
-                        label: 'Filmes Grátis',
+                        label: 'Filmes',
                         isSelected: selectedType == StreamingType.movie,
                         onTap: () => streamingController.setSelectedType(StreamingType.movie),
                       ),
                       _buildSegmentedTab(
-                        label: 'Séries Grátis',
+                        label: 'Séries',
                         isSelected: selectedType == StreamingType.series,
                         onTap: () => streamingController.setSelectedType(StreamingType.series),
                       ),

@@ -139,7 +139,7 @@ class FreeStreamingDetailView extends StatelessWidget {
                       ),
                       icon: const Icon(Icons.play_arrow_rounded, size: 28),
                       label: Text(
-                        item.isSeries ? 'Assistir Episódio 1 (Grátis)' : 'Assistir Filme Agora',
+                        item.isSeries ? 'Assistir Episódio 1' : 'Assistir Filme Agora',
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                       ),
                       onPressed: () {
@@ -194,7 +194,7 @@ class FreeStreamingDetailView extends StatelessWidget {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'Conteúdo 100% legal e gratuito fornecido por ${item.provider.displayName}. Sem necessidade de conta, cadastro ou login.',
+                            'Conteúdo sob demanda oficial fornecido por ${item.provider.displayName}. Disponível em alta definição.',
                             style: const TextStyle(color: Colors.white70, fontSize: 12),
                           ),
                         ),
@@ -307,10 +307,10 @@ class FreeStreamingDetailView extends StatelessWidget {
       child: const Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.lock_open_rounded, size: 10, color: Colors.greenAccent),
+          Icon(Icons.play_circle_outline_rounded, size: 10, color: Colors.greenAccent),
           SizedBox(width: 4),
           Text(
-            'SEM LOGIN',
+            'ON DEMAND',
             style: TextStyle(color: Colors.greenAccent, fontSize: 10, fontWeight: FontWeight.bold),
           ),
         ],

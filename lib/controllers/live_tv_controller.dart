@@ -253,7 +253,7 @@ class LiveTvController extends ChangeNotifier {
         category: 'Filmes',
         streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=2152',
         currentProgram: 'Histórias Marcantes: Dramas Vencedores',
-        description: 'O melhor catálogo gratuito de cinema dramático do Plex.',
+        description: 'O melhor catálogo de cinema dramático do Plex.',
       ),
       const LiveChannelModel(
         id: 'plex_acao_total',

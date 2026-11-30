@@ -35,6 +35,13 @@ class MovieModel {
 
   bool get isCompleted => progress >= 0.92;
 
+  String get formattedDuration {
+    if (duration == Duration.zero) return 'Duração N/D';
+    final h = duration.inHours;
+    final m = duration.inMinutes.remainder(60);
+    return h > 0 ? '${h}h ${m}m' : '${m}m';
+  }
+
   MovieModel copyWith({
     String? id,
     String? title,

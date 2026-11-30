@@ -371,7 +371,7 @@ class _SettingsViewState extends State<SettingsView> {
           ),
           const SizedBox(height: 8),
           const Text(
-            'Utilizada para pesquisar e baixar automaticamente os pôsteres oficiais, sinopses e ano de lançamento de filmes e séries locais e do streaming.',
+            'O LocalFlix já vem com TMDB integrado ativado por padrão para carregar capas e sinopses automaticamente sem exigir login ou chave de API.',
             style: TextStyle(color: Colors.white60, fontSize: 12),
           ),
           const SizedBox(height: 12),
@@ -384,7 +384,7 @@ class _SettingsViewState extends State<SettingsView> {
             decoration: InputDecoration(
               filled: true,
               fillColor: const Color(0xFF13131C),
-              hintText: 'Cole sua chave de API do TMDB...',
+              hintText: 'Chave TMDB personalizada (Opcional)...',
               hintStyle: const TextStyle(color: Colors.white38),
               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               border: OutlineInputBorder(

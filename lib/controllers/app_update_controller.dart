@@ -149,15 +149,15 @@ class AppUpdateController extends ChangeNotifier {
       notifyListeners();
 
       // Executa o instalador baixado
-      if (!kIsWeb && Platform.isWindows && file.path.endsWith('.exe')) {
+      if (Platform.isWindows && file.path.endsWith('.exe')) {
         await Process.start(file.path, []);
         return true;
-      } else if (!kIsWeb && Platform.isAndroid && file.path.endsWith('.apk')) {
+      } else if (Platform.isAndroid && file.path.endsWith('.apk')) {
         try {
           await Process.start('am', ['start', '-a', 'android.intent.action.VIEW', '-d', 'file://${file.path}', '-t', 'application/vnd.android.package-archive']);
         } catch (_) {}
         return true;
-      } else if (!kIsWeb && Platform.isLinux) {
+      } else if (Platform.isLinux) {
         if (file.path.endsWith('.deb') || file.path.endsWith('.rpm')) {
           try {
             await Process.start('xdg-open', [file.path]);

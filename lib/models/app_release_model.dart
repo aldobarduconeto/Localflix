@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'package:flutter/foundation.dart';
 
 class AppReleaseModel {
   final String tagName;
@@ -60,34 +59,32 @@ class AppReleaseModel {
     int foundSize = 0;
 
     // Detecta o arquivo de instalação adequado para o sistema operacional ativo
-    if (!kIsWeb) {
-      for (final a in assets) {
-        if (a is! Map) continue;
-        final aName = (a['name'] as String? ?? '').toLowerCase();
-        final browserUrl = a['browser_download_url'] as String?;
-        final size = (a['size'] as num?)?.toInt() ?? 0;
+    for (final a in assets) {
+      if (a is! Map) continue;
+      final aName = (a['name'] as String? ?? '').toLowerCase();
+      final browserUrl = a['browser_download_url'] as String?;
+      final size = (a['size'] as num?)?.toInt() ?? 0;
 
-        if (Platform.isAndroid && aName.endsWith('.apk')) {
-          foundUrl = browserUrl;
-          foundName = a['name'] as String?;
-          foundSize = size;
-          break;
-        } else if (Platform.isWindows && (aName.endsWith('.exe') || aName.endsWith('.msi'))) {
-          foundUrl = browserUrl;
-          foundName = a['name'] as String?;
-          foundSize = size;
-          break;
-        } else if (Platform.isMacOS && aName.endsWith('.dmg')) {
-          foundUrl = browserUrl;
-          foundName = a['name'] as String?;
-          foundSize = size;
-          break;
-        } else if (Platform.isLinux && (aName.endsWith('.deb') || aName.endsWith('.rpm') || aName.endsWith('.flatpak'))) {
-          foundUrl = browserUrl;
-          foundName = a['name'] as String?;
-          foundSize = size;
-          break;
-        }
+      if (Platform.isAndroid && aName.endsWith('.apk')) {
+        foundUrl = browserUrl;
+        foundName = a['name'] as String?;
+        foundSize = size;
+        break;
+      } else if (Platform.isWindows && (aName.endsWith('.exe') || aName.endsWith('.msi'))) {
+        foundUrl = browserUrl;
+        foundName = a['name'] as String?;
+        foundSize = size;
+        break;
+      } else if (Platform.isMacOS && aName.endsWith('.dmg')) {
+        foundUrl = browserUrl;
+        foundName = a['name'] as String?;
+        foundSize = size;
+        break;
+      } else if (Platform.isLinux && (aName.endsWith('.deb') || aName.endsWith('.rpm') || aName.endsWith('.flatpak'))) {
+        foundUrl = browserUrl;
+        foundName = a['name'] as String?;
+        foundSize = size;
+        break;
       }
     }
 

@@ -102,6 +102,114 @@ class TmdbController extends ChangeNotifier {
       releaseDate: '2023-01-15',
       voteAverage: 8.7,
     ),
+    'sobrevivente do espaco': const TmdbMediaModel(
+      id: 597890,
+      title: 'Sobrevivente do Espaço',
+      posterPath: 'https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg',
+      backdropPath: 'https://image.tmdb.org/t/p/w1280/xJHokMbljvjADYdit5fK5VQsXEG.jpg',
+      overview: 'Um astronauta fica à deriva após sua nave colidir com destroços e precisa lutar contra o tempo para retornar à Terra.',
+      releaseDate: '2022-04-22',
+      voteAverage: 7.6,
+    ),
+    'conspiracao em nova york': const TmdbMediaModel(
+      id: 530915,
+      title: 'Conspiração em Nova York',
+      posterPath: 'https://image.tmdb.org/t/p/w500/edv5CZvWj09upOsy2Y6IwDhK8bt.jpg',
+      backdropPath: 'https://image.tmdb.org/t/p/w1280/tmU7GeKVybMWF92G7ba0On7thDr.jpg',
+      overview: 'Um jornalista investigativo descobre segredos sombrios envolvendo altas patentes financeiras de Wall Street.',
+      releaseDate: '2021-11-12',
+      voteAverage: 7.4,
+    ),
+    'alvo duplo': const TmdbMediaModel(
+      id: 245891,
+      title: 'Alvo Duplo',
+      posterPath: 'https://image.tmdb.org/t/p/w500/qJ2tW6WMUDux911r6m7haRef0WH.jpg',
+      backdropPath: 'https://image.tmdb.org/t/p/w1280/l4QHerTSbMI7qgRAC4279aDknBj.jpg',
+      overview: 'Dois agentes rivais são forçados a cooperar para desmantelar um cartel internacional com armas de alta tecnologia.',
+      releaseDate: '2023-03-24',
+      voteAverage: 7.9,
+    ),
+    'a noite dos mortos-vivos': const TmdbMediaModel(
+      id: 10331,
+      title: 'A Noite dos Mortos-Vivos',
+      posterPath: 'https://image.tmdb.org/t/p/w500/pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK.jpg',
+      backdropPath: 'https://image.tmdb.org/t/p/w1280/s3TBrRGB1iav7gFOCNx3H31MoES.jpg',
+      overview: 'Um grupo de estranhos se abriga em uma fazenda isolada quando os mortos misteriosamente começam a voltar à vida.',
+      releaseDate: '2020-10-31',
+      voteAverage: 8.0,
+    ),
+    'operacao resgate noturno': const TmdbMediaModel(
+      id: 545609,
+      title: 'Operação Resgate Noturno',
+      posterPath: 'https://image.tmdb.org/t/p/w500/f89U3ADr1oiB1s9GkdPOEpXUk5H.jpg',
+      backdropPath: 'https://image.tmdb.org/t/p/w1280/uDgy6hyPd82kOHh6I95FLtLnj6p.jpg',
+      overview: 'Uma equipe de elite invade uma fortaleza nas montanhas para salvar reféns de uma organização secreta.',
+      releaseDate: '2022-06-17',
+      voteAverage: 7.8,
+    ),
+    'o grande golpe de mestre': const TmdbMediaModel(
+      id: 18785,
+      title: 'O Grande Golpe de Mestre',
+      posterPath: 'https://image.tmdb.org/t/p/w500/d5NXSklXo0qyIYkgV94XAgMIckC.jpg',
+      backdropPath: 'https://image.tmdb.org/t/p/w1280/56v2KjBlU4XaOv9rVYEQypROD7P.jpg',
+      overview: 'Trapaceiros desastrados tentam executar o roubo do século em um cassino de Las Vegas, mas nada sai como planejado.',
+      releaseDate: '2021-08-06',
+      voteAverage: 7.7,
+    ),
+    'a cidade perdida de z': const TmdbMediaModel(
+      id: 314095,
+      title: 'A Cidade Perdida de Z',
+      posterPath: 'https://image.tmdb.org/t/p/w500/3bhkrj58Vtu7enYsRolD1fZdja1.jpg',
+      backdropPath: 'https://image.tmdb.org/t/p/w1280/xJHokMbljvjADYdit5fK5VQsXEG.jpg',
+      overview: 'Exploradores desbravam a Floresta Amazônica em busca de uma civilização antiga esquecida pelo tempo.',
+      releaseDate: '2023-04-14',
+      voteAverage: 7.5,
+    ),
+    'perseguicao implacavel': const TmdbMediaModel(
+      id: 438650,
+      title: 'Perseguição Implacável',
+      posterPath: 'https://image.tmdb.org/t/p/w500/74xTEgt7R36Fpooo50r9T25onhq.jpg',
+      backdropPath: 'https://image.tmdb.org/t/p/w1280/tsRy63Mu5cu8etL1X7ZLyf7UP1M.jpg',
+      overview: 'Um ex-detetive foge de assassinos profissionais enquanto tenta provar sua inocência perante a lei.',
+      releaseDate: '2022-02-08',
+      voteAverage: 7.3,
+    ),
+    'the batman': const TmdbMediaModel(
+      id: 414906,
+      title: 'The Batman',
+      posterPath: 'https://image.tmdb.org/t/p/w500/74xTEgt7R36Fpooo50r9T25onhq.jpg',
+      backdropPath: 'https://image.tmdb.org/t/p/w1280/tmU7GeKVybMWF92G7ba0On7thDr.jpg',
+      overview: 'Dois anos perseguindo as ruas como o Batman causaram medo nos corações dos criminosos.',
+      releaseDate: '2022-03-01',
+      voteAverage: 8.1,
+    ),
+    'supernatural': const TmdbMediaModel(
+      id: 1622,
+      title: 'Supernatural',
+      posterPath: 'https://image.tmdb.org/t/p/w500/KoYWXbnYuS3b0GyQPkbuexlVK9.jpg',
+      backdropPath: 'https://image.tmdb.org/t/p/w1280/56v2KjBlU4XaOv9rVYEQypROD7P.jpg',
+      overview: 'Dois irmãos caçam demônios, fantasmas, monstros e outras criaturas sobrenaturais no mundo.',
+      releaseDate: '2005-09-13',
+      voteAverage: 8.3,
+    ),
+    'dark': const TmdbMediaModel(
+      id: 70523,
+      title: 'Dark',
+      posterPath: 'https://image.tmdb.org/t/p/w500/apbrbWs8M9lyOpJYU5WXrpFbk1Z.jpg',
+      backdropPath: 'https://image.tmdb.org/t/p/w1280/s3TBrRGB1iav7gFOCNx3H31MoES.jpg',
+      overview: 'O desaparecimento de duas crianças em uma cidade alemã expõe os relacionamentos fraturados entre quatro famílias.',
+      releaseDate: '2017-12-01',
+      voteAverage: 8.4,
+    ),
+    'mindhunter': const TmdbMediaModel(
+      id: 67744,
+      title: 'Mindhunter',
+      posterPath: 'https://image.tmdb.org/t/p/w500/fbvebudzeawNzbXLx7K9tA3pA8t.jpg',
+      backdropPath: 'https://image.tmdb.org/t/p/w1280/tsRy63Mu5cu8etL1X7ZLyf7UP1M.jpg',
+      overview: 'Dois agentes do FBI expandem a ciência criminal ao investigar os aspectos psicológicos por trás de assassinatos.',
+      releaseDate: '2017-10-13',
+      voteAverage: 8.1,
+    ),
   };
 
   TmdbController() {
@@ -148,6 +256,12 @@ class TmdbController extends ChangeNotifier {
   /// Limpa nomes de arquivos e títulos brutos de tags como '1080p', 'BluRay', 'x264', '.mp4'
   String cleanMediaTitle(String rawTitle) {
     String clean = rawTitle;
+
+    // Remove prefixos de provedores FAST (ex: "Tubi Original: ", "Tubi Cinema: ", "Tubi Séries: ")
+    clean = clean.replaceAll(
+      RegExp(r'^(Tubi\s+(Original|Cinema|Horror|Sci\-Fi|Comédia|Clássico|Séries)|Plex|Pluto|Runtime)[\s:\-]+', caseSensitive: false),
+      '',
+    );
 
     // Remove extensão
     clean = clean.replaceAll(RegExp(r'\.(mp4|mkv|avi|mov|wmv|flv|webm)$', caseSensitive: false), '');
@@ -337,5 +451,24 @@ class TmdbController extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  /// Enriquecimento automático e silencioso em segundo plano para o catálogo de streaming
+  Future<void> autoEnrichStreaming(FreeStreamingController streaming) async {
+    try {
+      for (final item in streaming.catalog) {
+        if (item.posterUrl == null || item.posterUrl!.isEmpty) {
+          final tmdb = item.isSeries ? await searchSeries(item.title) : await searchMovie(item.title);
+          if (tmdb != null && tmdb.getPosterUrl(size: _imageQuality) != null) {
+            final updated = item.copyWith(
+              posterUrl: tmdb.getPosterUrl(size: _imageQuality),
+              synopsis: tmdb.overview.isNotEmpty ? tmdb.overview : item.synopsis,
+              releaseYear: tmdb.releaseYear,
+            );
+            streaming.updateItem(updated);
+          }
+        }
+      }
+    } catch (_) {}
   }
 }

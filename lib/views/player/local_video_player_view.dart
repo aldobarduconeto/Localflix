@@ -208,7 +208,7 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
               children: [
                 // Video rendering surface or simulated preview
                 Center(
-                  child: _buildVideoSurface(controller, isSimulated, videoService.fitMode),
+                  child: _buildVideoSurface(videoService, controller, isSimulated, videoService.fitMode),
                 ),
 
                 // Brightness simulated overlay
@@ -487,7 +487,79 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
     );
   }
 
-  Widget _buildVideoSurface(VideoPlayerController? controller, bool isSimulated, VideoFitMode fitMode) {
+  Widget _buildVideoSurface(
+    VideoPlayerControllerService service,
+    VideoPlayerController? controller,
+    bool isSimulated,
+    VideoFitMode fitMode,
+  ) {
+    if (service.playbackState.errorMessage != null) {
+      return Container(
+        color: const Color(0xFF09090D),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.red.withValues(alpha: 0.15),
+                    border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
+                  ),
+                  child: const Icon(Icons.error_outline_rounded, size: 54, color: Colors.redAccent),
+                ),
+                const SizedBox(height: 18),
+                const Text(
+                  'Não foi possível reproduzir este vídeo',
+                  style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  service.playbackState.errorMessage!,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 12.5),
+                ),
+                const SizedBox(height: 22),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.primaryRed,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  ),
+                  onPressed: () => service.retryCurrent(),
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: const Text('Tentar Novamente'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (service.playbackState.status == PlayerStatus.loading) {
+      return Container(
+        color: const Color(0xFF09090D),
+        child: const Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(color: AppTheme.primaryRed),
+              SizedBox(height: 18),
+              Text(
+                'Conectando e decodificando mídia...',
+                style: TextStyle(color: Colors.white70, fontSize: 14),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     if (!isSimulated && controller != null && controller.value.isInitialized) {
       BoxFit boxFit;
       switch (fitMode) {
@@ -558,7 +630,6 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
           _buildFrostedButton(
             icon: Icons.arrow_back_rounded,
             onTap: () {
-              service.disposeCurrent();
               Navigator.pop(context);
             },
           ),
@@ -762,6 +833,17 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
               color: Colors.white,
               tooltip: 'Bloquear Tela',
               onTap: () => service.toggleScreenLock(),
+            ),
+
+            // Picture-in-Picture Mini Player button
+            _buildFrostedIconButton(
+              icon: Icons.picture_in_picture_alt_rounded,
+              color: Colors.white,
+              tooltip: 'Mini Player (PiP)',
+              onTap: () {
+                service.enterMiniPlayer();
+                Navigator.pop(context);
+              },
             ),
 
             // Aspect ratio mode toggle
@@ -1117,7 +1199,7 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
             const SizedBox(width: 8),
             const Expanded(
               child: Text(
-                'Transmissão Ao Vivo • Sem Login',
+                'Transmissão Ao Vivo',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600),

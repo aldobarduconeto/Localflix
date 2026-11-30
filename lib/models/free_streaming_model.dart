@@ -69,7 +69,7 @@ class FreeStreamingModel {
     this.genre = 'Geral',
     this.releaseYear = 2023,
     this.duration = const Duration(hours: 1, minutes: 30),
-    this.synopsis = 'Conteúdo sob demanda gratuito sem necessidade de cadastro ou login.',
+    this.synopsis = 'Conteúdo sob demanda disponível em alta definição.',
     this.episodes = const [],
     this.isFavorite = false,
   });
@@ -140,7 +140,7 @@ class FreeStreamingModel {
       genre: json['genre'] as String? ?? 'Geral',
       releaseYear: (json['releaseYear'] as num?)?.toInt() ?? 2023,
       duration: Duration(milliseconds: (json['durationMs'] as num?)?.toInt() ?? 0),
-      synopsis: json['synopsis'] as String? ?? 'Conteúdo sob demanda gratuito.',
+      synopsis: json['synopsis'] as String? ?? 'Conteúdo sob demanda.',
       episodes: (json['episodes'] as List<dynamic>? ?? [])
           .map((e) => FreeEpisodeModel.fromJson(e as Map<String, dynamic>))
           .toList(),

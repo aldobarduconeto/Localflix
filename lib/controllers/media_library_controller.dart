@@ -55,6 +55,7 @@ class MediaLibraryController extends ChangeNotifier {
   // Recents & continue watching
   List<MovieModel> get continueWatchingMovies =>
       _movies.where((m) => m.progress > 0.02 && !m.isCompleted).toList();
+  List<MovieModel> get continueWatching => continueWatchingMovies;
 
   List<MovieModel> get favoriteMovies => _movies.where((m) => m.isFavorite).toList();
   List<SeriesModel> get favoriteSeries => _seriesList.where((s) => s.isFavorite).toList();

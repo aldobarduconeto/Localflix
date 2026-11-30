@@ -1,4 +1,6 @@
 import 'dart:ui';
+import 'dart:io';
+import 'package:fvp/fvp.dart' as fvp;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'controllers/app_update_controller.dart';
@@ -6,6 +8,7 @@ import 'controllers/audio_equalizer_controller.dart';
 import 'controllers/audio_player_controller_service.dart';
 import 'controllers/bookmark_controller.dart';
 import 'controllers/cast_controller.dart';
+import 'controllers/continue_watching_controller.dart';
 import 'controllers/free_streaming_controller.dart';
 import 'controllers/live_tv_controller.dart';
 import 'controllers/lyrics_controller.dart';
@@ -17,11 +20,17 @@ import 'controllers/stats_history_controller.dart';
 import 'controllers/subtitle_controller.dart';
 import 'controllers/tmdb_controller.dart';
 import 'controllers/video_player_controller_service.dart';
+import 'controllers/watchlist_controller.dart';
 import 'utils/theme.dart';
 import 'views/home/home_view.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize native video player engine (libmdk/ffmpeg) across desktop platforms
+  if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+    fvp.registerWith();
+  }
 
   // Set system UI style (dark status bar / navigation bar)
   SystemChrome.setSystemUIOverlayStyle(
@@ -45,6 +54,8 @@ void main() async {
   final lyricsController = LyricsController();
   final liveTvController = LiveTvController();
   final freeStreamingController = FreeStreamingController();
+  final continueWatchingController = ContinueWatchingController();
+  final watchlistController = WatchlistController();
 
   await Future.wait([
     mediaLibraryController.initialize(),
@@ -52,17 +63,23 @@ void main() async {
     bookmarkController.initialize(),
     liveTvController.initialize(),
     freeStreamingController.initialize(),
+    continueWatchingController.initialize(),
+    watchlistController.initialize(),
   ]);
 
   final onlineMusicController = OnlineMusicController();
   final tmdbController = TmdbController();
   final appUpdateController = AppUpdateController();
 
+  // Enriquecimento automático TMDB em segundo plano sem travar inicialização
+  tmdbController.autoEnrichStreaming(freeStreamingController);
+
   final videoPlayerController = VideoPlayerControllerService(
     libraryController: mediaLibraryController,
     subtitleController: subtitleController,
     statsController: statsHistoryController,
     sleepTimerController: sleepTimerController,
+    continueWatchingController: continueWatchingController,
   );
 
   final audioPlayerController = AudioPlayerControllerService(
@@ -87,6 +104,8 @@ void main() async {
     equalizerController: audioEqualizerController,
     castController: castController,
     lyricsController: lyricsController,
+    continueWatchingController: continueWatchingController,
+    watchlistController: watchlistController,
   ));
 }
 
@@ -107,6 +126,8 @@ class LocalFlixApp extends StatelessWidget {
   final AudioEqualizerController equalizerController;
   final CastController castController;
   final LyricsController lyricsController;
+  final ContinueWatchingController continueWatchingController;
+  final WatchlistController watchlistController;
 
   const LocalFlixApp({
     super.key,
@@ -126,6 +147,8 @@ class LocalFlixApp extends StatelessWidget {
     required this.equalizerController,
     required this.castController,
     required this.lyricsController,
+    required this.continueWatchingController,
+    required this.watchlistController,
   });
 
   @override
@@ -157,6 +180,8 @@ class LocalFlixApp extends StatelessWidget {
         equalizerController: equalizerController,
         castController: castController,
         lyricsController: lyricsController,
+        continueWatchingController: continueWatchingController,
+        watchlistController: watchlistController,
       ),
     );
   }

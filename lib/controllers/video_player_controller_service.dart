@@ -10,6 +10,9 @@ import '../models/playback_state_model.dart';
 import '../models/movie_model.dart';
 import '../models/series_model.dart';
 import '../models/video_resolution_model.dart';
+import '../models/continue_watching_model.dart';
+import 'continue_watching_controller.dart';
+import 'free_streaming_controller.dart';
 import 'media_library_controller.dart';
 import 'stats_history_controller.dart';
 import 'subtitle_controller.dart';
@@ -26,6 +29,7 @@ class VideoPlayerControllerService extends ChangeNotifier {
   final SubtitleController? subtitleController;
   final StatsHistoryController? statsController;
   final SleepTimerController? sleepTimerController;
+  final ContinueWatchingController? continueWatchingController;
 
   VideoPlayerController? _videoPlayerController;
   PlaybackStateModel _playbackState = const PlaybackStateModel();
@@ -33,7 +37,10 @@ class VideoPlayerControllerService extends ChangeNotifier {
   MovieModel? _currentMovie;
   EpisodeModel? _currentEpisode;
   SeriesModel? _currentSeries;
+  FreeStreamingModel? _currentFreeStreamingMedia;
+  FreeEpisodeModel? _currentFreeStreamingEpisode;
 
+  bool _isMiniPlayer = false;
   bool _isLive = false;
   String? _liveTitle;
   String? _liveSubtitle;
@@ -58,6 +65,7 @@ class VideoPlayerControllerService extends ChangeNotifier {
     this.subtitleController,
     this.statsController,
     this.sleepTimerController,
+    this.continueWatchingController,
   }) {
     sleepTimerController?.setCallback(() => pause());
     _loadGpuPreference();
@@ -76,16 +84,37 @@ class VideoPlayerControllerService extends ChangeNotifier {
   MovieModel? get currentMovie => _currentMovie;
   EpisodeModel? get currentEpisode => _currentEpisode;
   SeriesModel? get currentSeries => _currentSeries;
+  FreeStreamingModel? get currentFreeStreamingMedia => _currentFreeStreamingMedia;
+  FreeEpisodeModel? get currentFreeStreamingEpisode => _currentFreeStreamingEpisode;
   VideoFitMode get fitMode => _fitMode;
   bool get areControlsVisible => _areControlsVisible;
   bool get isScreenLocked => _isScreenLocked;
   bool get isSimulatedMode => _isSimulatedMode;
   bool get isLive => _isLive;
+  bool get isMiniPlayer => _isMiniPlayer;
   String? get liveSubtitle => _liveSubtitle;
   String? get currentStreamUrl => _currentStreamUrl;
   VideoResolution get currentResolution => _currentResolution;
   bool get isSwitchingResolution => _isSwitchingResolution;
   bool get isStreaming => _currentStreamUrl != null || (_videoPlayerController?.dataSource.startsWith('http') ?? false);
+
+  void enterMiniPlayer() {
+    _isMiniPlayer = true;
+    _areControlsVisible = false;
+    notifyListeners();
+  }
+
+  void exitMiniPlayer() {
+    _isMiniPlayer = false;
+    _areControlsVisible = true;
+    notifyListeners();
+  }
+
+  void closeMiniPlayer() {
+    _isMiniPlayer = false;
+    disposeCurrent();
+    notifyListeners();
+  }
   bool get maxQualityBufferMode => _maxQualityBufferMode;
   bool get gpuAcceleration => _gpuAcceleration;
   List<VideoResolution> get availableResolutions => VideoResolution.values;
@@ -142,28 +171,44 @@ class VideoPlayerControllerService extends ChangeNotifier {
     }
   }
 
-  Future<void> openMovie(MovieModel movie) async {
+  Future<void> retryCurrent() async {
+    if (_currentMovie != null) {
+      await openMovie(_currentMovie!);
+    } else if (_currentSeries != null && _currentEpisode != null) {
+      await openEpisode(_currentSeries!, _currentEpisode!);
+    } else if (_currentStreamUrl != null) {
+      await _initVideo(_currentStreamUrl!);
+    }
+  }
+
+  Future<void> openMovie(MovieModel movie, {Duration? initialPosition}) async {
+    _isMiniPlayer = false;
     _currentMovie = movie;
     _currentEpisode = null;
     _currentSeries = null;
+    _currentFreeStreamingMedia = null;
+    _currentFreeStreamingEpisode = null;
     _currentStreamUrl = null;
     _currentResolution = VideoResolution.auto;
     _isLive = false;
     _liveTitle = null;
     _liveSubtitle = null;
-    await _initVideo(movie.filePath, initialPosition: movie.lastPosition);
+    await _initVideo(movie.filePath, initialPosition: initialPosition ?? movie.lastPosition);
   }
 
-  Future<void> openEpisode(SeriesModel series, EpisodeModel episode) async {
+  Future<void> openEpisode(SeriesModel series, EpisodeModel episode, {Duration? initialPosition}) async {
+    _isMiniPlayer = false;
     _currentMovie = null;
     _currentSeries = series;
     _currentEpisode = episode;
+    _currentFreeStreamingMedia = null;
+    _currentFreeStreamingEpisode = null;
     _currentStreamUrl = null;
     _currentResolution = VideoResolution.auto;
     _isLive = false;
     _liveTitle = null;
     _liveSubtitle = null;
-    await _initVideo(episode.filePath, initialPosition: episode.lastPosition);
+    await _initVideo(episode.filePath, initialPosition: initialPosition ?? episode.lastPosition);
   }
 
   Future<void> openLiveStream({
@@ -171,9 +216,12 @@ class VideoPlayerControllerService extends ChangeNotifier {
     required String streamUrl,
     String? subtitle,
   }) async {
+    _isMiniPlayer = false;
     _currentMovie = null;
     _currentSeries = null;
     _currentEpisode = null;
+    _currentFreeStreamingMedia = null;
+    _currentFreeStreamingEpisode = null;
     _currentStreamUrl = streamUrl;
     _currentResolution = VideoResolution.auto;
     _isLive = true;
@@ -182,17 +230,77 @@ class VideoPlayerControllerService extends ChangeNotifier {
     await _initVideo(streamUrl);
   }
 
-  Future<void> openFreeStreaming(FreeStreamingModel media, {FreeEpisodeModel? episode}) async {
+  Future<void> openFreeStreaming(
+    FreeStreamingModel media, {
+    FreeEpisodeModel? episode,
+    Duration initialPosition = Duration.zero,
+  }) async {
+    _isMiniPlayer = false;
     _currentMovie = null;
     _currentSeries = null;
     _currentEpisode = null;
+    _currentFreeStreamingMedia = media;
+    _currentFreeStreamingEpisode = episode;
     final url = episode != null ? episode.streamUrl : media.streamUrl;
     _currentStreamUrl = url;
     _currentResolution = VideoResolution.auto;
     _isLive = false;
     _liveTitle = episode != null ? '${media.title} - ${episode.title}' : media.title;
     _liveSubtitle = '${media.provider.displayName} • ${media.genre}';
-    await _initVideo(url);
+    await _initVideo(url, initialPosition: initialPosition);
+  }
+
+  Future<void> resumeContinueWatching(
+    ContinueWatchingItem item, {
+    FreeStreamingController? streamingController,
+  }) async {
+    // 1. Caso seja série local
+    if (item.mediaType == MediaType.series && item.seriesId != null) {
+      try {
+        final series = libraryController.series.firstWhere((s) => s.id == item.seriesId);
+        final episode = series.episodes.firstWhere(
+          (e) => e.id == item.episodeId || e.episodeNumber == item.episodeNumber,
+          orElse: () => series.episodes.first,
+        );
+        await openEpisode(series, episode, initialPosition: item.position);
+        return;
+      } catch (_) {}
+    }
+
+    // 2. Caso seja filme local
+    if (item.mediaType == MediaType.movie) {
+      try {
+        final movie = libraryController.movies.firstWhere((m) => m.id == item.mediaId);
+        await openMovie(movie, initialPosition: item.position);
+        return;
+      } catch (_) {}
+    }
+
+    // 3. Caso seja streaming sob demanda (filme ou série)
+    if (streamingController != null) {
+      try {
+        final media = streamingController.catalog.firstWhere((m) => m.id == item.mediaId || m.id == item.seriesId);
+        if (media.isSeries) {
+          FreeEpisodeModel? ep;
+          if (item.episodeId != null && media.episodes.isNotEmpty) {
+            ep = media.episodes.firstWhere((e) => e.id == item.episodeId, orElse: () => media.episodes.first);
+          }
+          await openFreeStreaming(media, episode: ep, initialPosition: item.position);
+        } else {
+          await openFreeStreaming(media, initialPosition: item.position);
+        }
+        return;
+      } catch (_) {}
+    }
+
+    // 4. Fallback direto por URL ou caminho de arquivo salvo
+    if (item.filePath != null && item.filePath!.isNotEmpty) {
+      await _initVideo(item.filePath!, initialPosition: item.position);
+    } else if (item.streamUrl != null && item.streamUrl!.isNotEmpty) {
+      _liveTitle = item.title;
+      _liveSubtitle = item.subtitle;
+      await _initVideo(item.streamUrl!, initialPosition: item.position);
+    }
   }
 
   Future<void> _initVideo(String path, {Duration initialPosition = Duration.zero}) async {
@@ -202,26 +310,10 @@ class VideoPlayerControllerService extends ChangeNotifier {
 
     try {
       if (path.startsWith('http://') || path.startsWith('https://')) {
-        // Headers otimizados para consumir o máximo de rede e priorizar o stream de maior fidelidade
         final headers = <String, String>{
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
           'Accept': '*/*',
-          'Accept-Encoding': 'identity',
-          'Connection': 'keep-alive',
-          'Cache-Control': 'no-cache',
-          'Pragma': 'no-cache',
         };
-
-        if (_maxQualityBufferMode) {
-          headers['X-Playback-Quality-Preference'] = 'highest';
-          headers['X-Max-Bitrate-Request'] = 'true';
-          headers['X-Buffer-Boost'] = 'unlimited';
-        }
-
-        if (_gpuAcceleration) {
-          headers['X-Hardware-Acceleration'] = 'gpu';
-          headers['X-GPU-Decoding'] = 'Direct3D11-MediaCodec-VideoToolbox';
-        }
 
         _videoPlayerController = VideoPlayerController.networkUrl(
           Uri.parse(path),
@@ -258,15 +350,19 @@ class VideoPlayerControllerService extends ChangeNotifier {
         status: PlayerStatus.playing,
         duration: _videoPlayerController!.value.duration,
         position: _videoPlayerController!.value.position,
+        errorMessage: null,
       );
     } catch (e) {
-      debugPrint('Falha ao inicializar player nativo ($e). Ativando modo de simulação.');
+      debugPrint('Falha ao inicializar player nativo ($e).');
       try {
         _videoPlayerController?.removeListener(_onVideoControllerUpdate);
         _videoPlayerController?.dispose();
       } catch (_) {}
       _videoPlayerController = null;
-      _enableSimulatedMode(initialPosition);
+      _playbackState = _playbackState.copyWith(
+        status: PlayerStatus.error,
+        errorMessage: 'Falha na reprodução: $e',
+      );
     } finally {
       notifyListeners();
       _resetHideControlsTimer();
@@ -337,6 +433,15 @@ class VideoPlayerControllerService extends ChangeNotifier {
     if (_videoPlayerController == null) return;
     final val = _videoPlayerController!.value;
 
+    if (val.hasError) {
+      _playbackState = _playbackState.copyWith(
+        status: PlayerStatus.error,
+        errorMessage: val.errorDescription ?? 'Erro ao processar stream de vídeo.',
+      );
+      notifyListeners();
+      return;
+    }
+
     PlayerStatus status = _playbackState.status;
     if (val.isBuffering) {
       status = PlayerStatus.loading;
@@ -374,6 +479,16 @@ class VideoPlayerControllerService extends ChangeNotifier {
         _playbackState.position,
         _playbackState.duration,
       );
+      continueWatchingController?.saveProgress(
+        mediaId: _currentMovie!.id,
+        title: _currentMovie!.title,
+        subtitle: _currentMovie!.genre,
+        posterUrl: _currentMovie!.thumbnailPath,
+        filePath: _currentMovie!.filePath,
+        mediaType: MediaType.movie,
+        position: _playbackState.position,
+        duration: _playbackState.duration,
+      );
       if (_playStartTime != null) {
         final elapsed = DateTime.now().difference(_playStartTime!);
         statsController?.recordPlayback(
@@ -392,6 +507,21 @@ class VideoPlayerControllerService extends ChangeNotifier {
         _playbackState.position,
         _playbackState.duration,
       );
+      continueWatchingController?.saveProgress(
+        mediaId: _currentEpisode!.id,
+        seriesId: _currentSeries!.id,
+        episodeId: _currentEpisode!.id,
+        seasonNumber: _currentEpisode!.seasonNumber,
+        episodeNumber: _currentEpisode!.episodeNumber,
+        episodeTitle: _currentEpisode!.title,
+        title: _currentSeries!.title,
+        subtitle: '${_currentEpisode!.formattedCode} • ${_currentEpisode!.title}',
+        posterUrl: _currentSeries!.posterPath,
+        filePath: _currentEpisode!.filePath,
+        mediaType: MediaType.series,
+        position: _playbackState.position,
+        duration: _playbackState.duration,
+      );
       if (_playStartTime != null) {
         final elapsed = DateTime.now().difference(_playStartTime!);
         statsController?.recordPlayback(
@@ -403,6 +533,23 @@ class VideoPlayerControllerService extends ChangeNotifier {
         );
         _playStartTime = DateTime.now();
       }
+    } else if (_currentFreeStreamingMedia != null) {
+      continueWatchingController?.saveProgress(
+        mediaId: _currentFreeStreamingEpisode?.id ?? _currentFreeStreamingMedia!.id,
+        seriesId: _currentFreeStreamingMedia!.isSeries ? _currentFreeStreamingMedia!.id : null,
+        episodeId: _currentFreeStreamingEpisode?.id,
+        episodeNumber: _currentFreeStreamingEpisode?.episodeNumber,
+        episodeTitle: _currentFreeStreamingEpisode?.title,
+        title: _currentFreeStreamingMedia!.title,
+        subtitle: _currentFreeStreamingEpisode != null
+            ? 'Ep. ${_currentFreeStreamingEpisode!.episodeNumber}: ${_currentFreeStreamingEpisode!.title}'
+            : '${_currentFreeStreamingMedia!.provider.displayName} • ${_currentFreeStreamingMedia!.genre}',
+        posterUrl: _currentFreeStreamingMedia!.posterUrl,
+        streamUrl: _currentStreamUrl,
+        mediaType: _currentFreeStreamingMedia!.isSeries ? MediaType.series : MediaType.movie,
+        position: _playbackState.position,
+        duration: _playbackState.duration,
+      );
     }
   }
 
@@ -478,6 +625,15 @@ class VideoPlayerControllerService extends ChangeNotifier {
     _playbackState = _playbackState.copyWith(playbackSpeed: speed);
     if (!_isSimulatedMode && _videoPlayerController != null) {
       await _videoPlayerController!.setPlaybackSpeed(speed);
+    }
+    notifyListeners();
+  }
+
+  Future<void> setVolume(double volume) async {
+    final clamped = volume.clamp(0.0, 1.0);
+    _playbackState = _playbackState.copyWith(volume: clamped);
+    if (!_isSimulatedMode && _videoPlayerController != null) {
+      await _videoPlayerController!.setVolume(clamped);
     }
     notifyListeners();
   }

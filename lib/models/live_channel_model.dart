@@ -29,7 +29,7 @@ class LiveChannelModel {
     required this.category,
     this.logoUrl,
     this.currentProgram = 'Transmissão Ao Vivo 24h',
-    this.description = 'Canal gratuito FAST disponível sem login.',
+    this.description = 'Canal FAST disponível 24h.',
     this.isFavorite = false,
   });
 
@@ -83,7 +83,7 @@ class LiveChannelModel {
       category: json['category'] as String? ?? 'Geral',
       logoUrl: json['logoUrl'] as String?,
       currentProgram: json['currentProgram'] as String? ?? 'Transmissão Ao Vivo 24h',
-      description: json['description'] as String? ?? 'Canal gratuito FAST disponível sem login.',
+      description: json['description'] as String? ?? 'Canal FAST disponível 24h.',
       isFavorite: json['isFavorite'] as bool? ?? false,
     );
   }

@@ -5,6 +5,7 @@ import 'package:localflix/controllers/audio_equalizer_controller.dart';
 import 'package:localflix/controllers/audio_player_controller_service.dart';
 import 'package:localflix/controllers/bookmark_controller.dart';
 import 'package:localflix/controllers/cast_controller.dart';
+import 'package:localflix/controllers/continue_watching_controller.dart';
 import 'package:localflix/controllers/free_streaming_controller.dart';
 import 'package:localflix/controllers/live_tv_controller.dart';
 import 'package:localflix/controllers/lyrics_controller.dart';
@@ -16,6 +17,7 @@ import 'package:localflix/controllers/stats_history_controller.dart';
 import 'package:localflix/controllers/subtitle_controller.dart';
 import 'package:localflix/controllers/tmdb_controller.dart';
 import 'package:localflix/controllers/video_player_controller_service.dart';
+import 'package:localflix/controllers/watchlist_controller.dart';
 import 'package:localflix/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -50,11 +52,15 @@ void main() {
     final tmdbController = TmdbController();
     final appUpdateController = AppUpdateController();
 
+    final continueWatchingController = ContinueWatchingController();
+    final watchlistController = WatchlistController();
+
     final videoPlayerController = VideoPlayerControllerService(
       libraryController: mediaLibraryController,
       subtitleController: subtitleController,
       statsController: statsHistoryController,
       sleepTimerController: sleepTimerController,
+      continueWatchingController: continueWatchingController,
     );
 
     final audioPlayerController = AudioPlayerControllerService(
@@ -79,6 +85,8 @@ void main() {
       equalizerController: audioEqualizerController,
       castController: castController,
       lyricsController: lyricsController,
+      continueWatchingController: continueWatchingController,
+      watchlistController: watchlistController,
     ));
 
     await tester.pumpAndSettle();
@@ -94,7 +102,7 @@ void main() {
     // Switch to Tab 2 (Streaming)
     await tester.tap(find.text('Streaming'));
     await tester.pumpAndSettle();
-    expect(find.text('Streaming Grátis'), findsWidgets);
+    expect(find.text('Streaming'), findsWidgets);
 
     // Switch to Tab 3 (Locais)
     await tester.tap(find.text('Locais'));
@@ -155,11 +163,15 @@ void main() {
     final tmdbController = TmdbController();
     final appUpdateController = AppUpdateController();
 
+    final continueWatchingController = ContinueWatchingController();
+    final watchlistController = WatchlistController();
+
     final videoPlayerController = VideoPlayerControllerService(
       libraryController: mediaLibraryController,
       subtitleController: subtitleController,
       statsController: statsHistoryController,
       sleepTimerController: sleepTimerController,
+      continueWatchingController: continueWatchingController,
     );
 
     final audioPlayerController = AudioPlayerControllerService(
@@ -184,6 +196,8 @@ void main() {
       equalizerController: audioEqualizerController,
       castController: castController,
       lyricsController: lyricsController,
+      continueWatchingController: continueWatchingController,
+      watchlistController: watchlistController,
     ));
 
     await tester.pumpAndSettle();

@@ -1,12 +1,15 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/media_type.dart';
 import '../models/music_model.dart';
 import '../models/online_music_model.dart';
 import '../models/playback_state_model.dart';
+import '../models/user_playlist_model.dart';
 import 'sleep_timer_controller.dart';
 import 'stats_history_controller.dart';
 
@@ -14,9 +17,11 @@ class AudioPlayerControllerService extends ChangeNotifier {
   final AudioPlayer _audioPlayer = AudioPlayer();
   final StatsHistoryController? statsController;
   final SleepTimerController? sleepTimerController;
+  static const String _keyPlaylists = 'localflix_user_playlists';
 
   List<SongModel> _queue = [];
   int _currentIndex = -1;
+  List<UserPlaylistModel> _userPlaylists = [];
 
   PlaybackStateModel _playbackState = const PlaybackStateModel();
   Timer? _simulatedTimer;
@@ -32,6 +37,7 @@ class AudioPlayerControllerService extends ChangeNotifier {
   }) {
     _initListeners();
     sleepTimerController?.setCallback(() => pause());
+    loadUserPlaylists();
   }
 
   List<SongModel> get queue => List.unmodifiable(_queue);
@@ -40,6 +46,107 @@ class AudioPlayerControllerService extends ChangeNotifier {
   SongModel? get currentTrack => currentSong;
   PlaybackStateModel get playbackState => _playbackState;
   bool get hasCurrentSong => currentSong != null;
+  List<UserPlaylistModel> get userPlaylists => List.unmodifiable(_userPlaylists);
+
+  // --- CONTROLE DE FILA (QUEUE) ---
+  void addToQueue(SongModel song) {
+    _queue.add(song);
+    notifyListeners();
+  }
+
+  void playNextInQueue(SongModel song) {
+    if (_queue.isEmpty) {
+      playSingleSong(song);
+      return;
+    }
+    _queue.insert(_currentIndex + 1, song);
+    notifyListeners();
+  }
+
+  void removeFromQueue(int index) {
+    if (index < 0 || index >= _queue.length) return;
+    if (index == _currentIndex) {
+      next();
+    }
+    _queue.removeAt(index);
+    if (index < _currentIndex) {
+      _currentIndex--;
+    }
+    notifyListeners();
+  }
+
+  void clearQueue() {
+    _queue.clear();
+    _currentIndex = -1;
+    pause();
+    notifyListeners();
+  }
+
+  // --- GERENCIADOR DE PLAYLISTS PERSONALIZADAS ---
+  Future<void> loadUserPlaylists() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_keyPlaylists);
+      if (raw != null) {
+        final List<dynamic> list = jsonDecode(raw);
+        _userPlaylists = list
+            .map((e) => UserPlaylistModel.fromJson(e as Map<String, dynamic>))
+            .toList();
+        notifyListeners();
+      }
+    } catch (_) {}
+  }
+
+  Future<UserPlaylistModel> createPlaylist(String name, {String? description}) async {
+    final playlist = UserPlaylistModel(
+      id: 'pl_${DateTime.now().millisecondsSinceEpoch}',
+      name: name.trim().isEmpty ? 'Nova Playlist' : name.trim(),
+      description: description,
+      createdAt: DateTime.now(),
+      songIds: [],
+    );
+    _userPlaylists.insert(0, playlist);
+    notifyListeners();
+    await _savePlaylists();
+    return playlist;
+  }
+
+  Future<void> deletePlaylist(String playlistId) async {
+    _userPlaylists.removeWhere((pl) => pl.id == playlistId);
+    notifyListeners();
+    await _savePlaylists();
+  }
+
+  Future<void> addSongToPlaylist(String playlistId, String songId) async {
+    final idx = _userPlaylists.indexWhere((pl) => pl.id == playlistId);
+    if (idx != -1) {
+      final pl = _userPlaylists[idx];
+      if (!pl.songIds.contains(songId)) {
+        _userPlaylists[idx] = pl.copyWith(songIds: [...pl.songIds, songId]);
+        notifyListeners();
+        await _savePlaylists();
+      }
+    }
+  }
+
+  Future<void> removeSongFromPlaylist(String playlistId, String songId) async {
+    final idx = _userPlaylists.indexWhere((pl) => pl.id == playlistId);
+    if (idx != -1) {
+      final pl = _userPlaylists[idx];
+      final updated = List<String>.from(pl.songIds)..remove(songId);
+      _userPlaylists[idx] = pl.copyWith(songIds: updated);
+      notifyListeners();
+      await _savePlaylists();
+    }
+  }
+
+  Future<void> _savePlaylists() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = jsonEncode(_userPlaylists.map((pl) => pl.toJson()).toList());
+      await prefs.setString(_keyPlaylists, raw);
+    } catch (_) {}
+  }
 
   void _initListeners() {
     _playerStateSubscription = _audioPlayer.onPlayerStateChanged.listen((state) {
