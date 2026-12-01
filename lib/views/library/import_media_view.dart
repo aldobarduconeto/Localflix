@@ -126,24 +126,6 @@ class _ImportMediaViewState extends State<ImportMediaView> {
               accentColor: Colors.amber,
               onTap: () => _handleImport(MediaType.music),
             ),
-            const SizedBox(height: 32),
-
-            // Restore Sample Demo Data Button
-            Center(
-              child: TextButton.icon(
-                icon: const Icon(Icons.refresh, color: Colors.white60),
-                label: const Text(
-                  'Restaurar Catálogo Demonstrativo',
-                  style: TextStyle(color: Colors.white60),
-                ),
-                onPressed: () {
-                  widget.libraryController.loadSampleData();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Catálogo demonstrativo carregado!')),
-                  );
-                },
-              ),
-            ),
           ],
         ),
       ),

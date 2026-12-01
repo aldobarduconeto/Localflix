@@ -1,23 +1,99 @@
+import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import '../../controllers/free_streaming_controller.dart';
+import '../../controllers/watchlist_controller.dart';
 import '../../controllers/video_player_controller_service.dart';
+import '../../models/media_type.dart';
 import '../../models/free_streaming_model.dart';
 import '../../models/live_channel_model.dart';
+import '../../services/pluto_website_launcher.dart';
 import '../../utils/formatters.dart';
 import '../../utils/theme.dart';
 import '../player/local_video_player_view.dart';
 
-class FreeStreamingDetailView extends StatelessWidget {
+class FreeStreamingDetailView extends StatefulWidget {
   final FreeStreamingModel item;
   final FreeStreamingController streamingController;
+  final WatchlistController watchlistController;
   final VideoPlayerControllerService videoController;
 
   const FreeStreamingDetailView({
     super.key,
     required this.item,
     required this.streamingController,
+    required this.watchlistController,
     required this.videoController,
   });
+
+  @override
+  State<FreeStreamingDetailView> createState() => _FreeStreamingDetailViewState();
+}
+
+class _FreeStreamingDetailViewState extends State<FreeStreamingDetailView> {
+  late FreeStreamingModel item;
+  bool _loadingEpisodes = false;
+  int? _selectedSeason;
+
+  FreeStreamingController get streamingController => widget.streamingController;
+  WatchlistController get watchlistController => widget.watchlistController;
+  VideoPlayerControllerService get videoController => widget.videoController;
+
+  @override
+  void initState() {
+    super.initState();
+    item = widget.item;
+    _loadEpisodes();
+  }
+
+  Future<void> _loadEpisodes() async {
+    if (!item.isSeries ||
+        item.episodes.isNotEmpty ||
+        item.provider == StreamProvider.plutoTv) return;
+    setState(() => _loadingEpisodes = true);
+    final updated = await streamingController.ensureEpisodes(item);
+    if (!mounted) return;
+    setState(() {
+      item = updated;
+      _loadingEpisodes = false;
+    });
+  }
+
+  List<int> get _seasons {
+    final s = item.episodes.map((e) => e.seasonNumber).toSet().toList()..sort();
+    return s;
+  }
+
+  List<FreeEpisodeModel> get _visibleEpisodes {
+    final seasons = _seasons;
+    if (seasons.isEmpty) return const [];
+    final sel = _selectedSeason ?? seasons.first;
+    return item.episodes.where((e) => e.seasonNumber == sel).toList()
+      ..sort((a, b) => a.episodeNumber.compareTo(b.episodeNumber));
+  }
+
+  Future<void> _play(FreeEpisodeModel? ep) async {
+    if (item.provider == StreamProvider.plutoTv) {
+      final opened = await PlutoWebsiteLauncher.openOfficialSite(
+        Navigator.of(context),
+        title: item.title,
+        url: item.streamUrl,
+      );
+      if (!mounted) return;
+      if (!opened) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('A Pluto TV integrada não está disponível nesta plataforma.')),
+        );
+      }
+      return;
+    }
+    videoController.openFreeStreaming(item, episode: ep);
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (c) => LocalVideoPlayerView(videoController: videoController),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -85,6 +161,40 @@ class FreeStreamingDetailView extends StatelessWidget {
               ),
             ),
             actions: [
+              ListenableBuilder(
+                listenable: watchlistController,
+                builder: (context, _) {
+                  final isSaved = watchlistController.isInWatchlist(item.id);
+                  return IconButton(
+                    tooltip: isSaved ? 'Remover de Minha Lista' : 'Adicionar a Minha Lista',
+                    icon: Icon(
+                      isSaved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+                      color: isSaved ? AppTheme.accentCyan : Colors.white,
+                    ),
+                    onPressed: () async {
+                      final added = await watchlistController.toggleWatchlist(
+                        mediaId: item.id,
+                        title: item.title,
+                        subtitle: [
+                          item.provider.displayName,
+                          if (item.genre.trim().isNotEmpty) item.genre,
+                        ].join(' • '),
+                        posterUrl: item.posterUrl,
+                        mediaType: item.isSeries ? MediaType.series : MediaType.movie,
+                        extraRouteData: jsonEncode(item.toJson()),
+                      );
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(added ? 'Adicionado a Minha Lista' : 'Removido de Minha Lista'),
+                            duration: const Duration(seconds: 2),
+                          ),
+                        );
+                      }
+                    },
+                  );
+                },
+              ),
               IconButton(
                 icon: Icon(
                   item.isFavorite ? Icons.favorite : Icons.favorite_border,
@@ -108,10 +218,14 @@ class FreeStreamingDetailView extends StatelessWidget {
                       _buildBadge(item.provider.displayName, providerColor),
                       const SizedBox(width: 8),
                       _buildFreeBadge(),
-                      const SizedBox(width: 8),
-                      _buildBadge('${item.releaseYear}', Colors.white70),
-                      const SizedBox(width: 8),
-                      _buildBadge(item.genre, AppTheme.accentCyan),
+                      if (item.releaseYear > 0) ...[
+                        const SizedBox(width: 8),
+                        _buildBadge('${item.releaseYear}', Colors.white70),
+                      ],
+                      if (item.genre.trim().isNotEmpty) ...[
+                        const SizedBox(width: 8),
+                        _buildBadge(item.genre, AppTheme.accentCyan),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -139,46 +253,52 @@ class FreeStreamingDetailView extends StatelessWidget {
                       ),
                       icon: const Icon(Icons.play_arrow_rounded, size: 28),
                       label: Text(
-                        item.isSeries ? 'Assistir Episódio 1' : 'Assistir Filme Agora',
+                        item.provider == StreamProvider.plutoTv
+                            ? 'Abrir no Pluto TV'
+                            : item.isSeries
+                            ? (item.episodes.isEmpty ? 'Assistir série' : 'Assistir Episódio ${_visibleEpisodes.isNotEmpty ? _visibleEpisodes.first.episodeNumber : 1}')
+                            : 'Assistir Filme Agora',
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                       ),
                       onPressed: () {
                         if (item.isSeries && item.episodes.isNotEmpty) {
-                          videoController.openFreeStreaming(item, episode: item.episodes.first);
+                          _play(_visibleEpisodes.isNotEmpty ? _visibleEpisodes.first : item.episodes.first);
+                        } else if (item.isSeries && item.streamUrl.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(_loadingEpisodes
+                                  ? 'Carregando episódios...'
+                                  : 'Nenhum episódio disponível para esta série.'),
+                            ),
+                          );
                         } else {
-                          videoController.openFreeStreaming(item);
+                          _play(null);
                         }
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (c) => LocalVideoPlayerView(videoController: videoController),
-                          ),
-                        );
                       },
                     ),
                   ),
                   const SizedBox(height: 20),
 
-                  // Synopsis Section
-                  const Text(
-                    'Sinopse',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.textPrimary,
+                  if (item.synopsis.trim().isNotEmpty) ...[
+                    const Text(
+                      'Sinopse',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.textPrimary,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    item.synopsis,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      height: 1.5,
-                      color: AppTheme.textSecondary,
+                    const SizedBox(height: 8),
+                    Text(
+                      item.synopsis,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        height: 1.5,
+                        color: AppTheme.textSecondary,
+                      ),
                     ),
-                  ),
-
-                  const SizedBox(height: 20),
+                    const SizedBox(height: 20),
+                  ],
 
                   // Free No-Login Banner
                   Container(
@@ -203,6 +323,10 @@ class FreeStreamingDetailView extends StatelessWidget {
                   ),
 
                   // Episodes List (If Series)
+                  if (item.isSeries && _loadingEpisodes) ...[
+                    const SizedBox(height: 28),
+                    const Center(child: CircularProgressIndicator()),
+                  ],
                   if (item.isSeries && item.episodes.isNotEmpty) ...[
                     const SizedBox(height: 28),
                     Row(
@@ -217,13 +341,31 @@ class FreeStreamingDetailView extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          '${item.episodes.length} episódios',
+                          '${_seasons.length} temporada(s) • ${item.episodes.length} episódios',
                           style: const TextStyle(color: Colors.white54, fontSize: 13),
                         ),
                       ],
                     ),
                     const SizedBox(height: 12),
-                    ...item.episodes.map((ep) => Container(
+                    SizedBox(
+                      height: 38,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        children: [
+                          for (final s in _seasons)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: ChoiceChip(
+                                label: Text('Temporada $s'),
+                                selected: (_selectedSeason ?? _seasons.first) == s,
+                                onSelected: (_) => setState(() => _selectedSeason = s),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    ..._visibleEpisodes.map((ep) => Container(
                           margin: const EdgeInsets.only(bottom: 10),
                           decoration: BoxDecoration(
                             color: AppTheme.cardBackground,
@@ -259,15 +401,7 @@ class FreeStreamingDetailView extends StatelessWidget {
                               ),
                               child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 20),
                             ),
-                            onTap: () {
-                              videoController.openFreeStreaming(item, episode: ep);
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (c) => LocalVideoPlayerView(videoController: videoController),
-                                ),
-                              );
-                            },
+                            onTap: () => _play(ep),
                           ),
                         )),
                   ],
@@ -320,6 +454,9 @@ class FreeStreamingDetailView extends StatelessWidget {
 
   Color _getProviderColor(StreamProvider provider) {
     switch (provider) {
+      case StreamProvider.openTv:
+        return const Color(0xFF00E676);
+      case StreamProvider.fastTv:
       case StreamProvider.plutoTv:
         return AppTheme.primaryRed;
       case StreamProvider.runtimeTv:

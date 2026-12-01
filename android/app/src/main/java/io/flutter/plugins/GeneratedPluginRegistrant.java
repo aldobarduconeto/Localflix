@@ -60,5 +60,10 @@ public final class GeneratedPluginRegistrant {
     } catch (Exception e) {
       Log.e(TAG, "Error registering plugin video_player_android, io.flutter.plugins.videoplayer.VideoPlayerPlugin", e);
     }
+    try {
+      flutterEngine.getPlugins().add(new com.infradise.webview_core.WebviewCorePlugin());
+    } catch (Exception e) {
+      Log.e(TAG, "Error registering plugin webview_core, com.infradise.webview_core.WebviewCorePlugin", e);
+    }
   }
 }

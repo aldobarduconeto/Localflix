@@ -22,6 +22,7 @@ class AppUpdateController extends ChangeNotifier {
   String? _statusMessage;
   String? _errorMessage;
   bool _autoCheckOnStartup = true;
+  bool _initialized = false;
 
   AppReleaseModel? get latestRelease => _latestRelease;
   bool get hasUpdate => _hasUpdate;
@@ -35,8 +36,15 @@ class AppUpdateController extends ChangeNotifier {
   bool get autoCheckUpdates => _autoCheckOnStartup;
   Future<void> toggleAutoCheck([bool? value]) => setAutoCheck(value ?? !_autoCheckOnStartup);
 
-  AppUpdateController() {
-    _loadPreferences();
+  AppUpdateController();
+
+  Future<void> initialize() async {
+    if (_initialized) return;
+    _initialized = true;
+    await _loadPreferences();
+    if (_autoCheckOnStartup) {
+      unawaited(checkForUpdates(silent: true));
+    }
   }
 
   Future<void> _loadPreferences() async {
@@ -44,9 +52,6 @@ class AppUpdateController extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       _autoCheckOnStartup = prefs.getBool(_prefAutoCheck) ?? true;
       notifyListeners();
-      if (_autoCheckOnStartup) {
-        checkForUpdates(silent: true);
-      }
     } catch (_) {}
   }
 

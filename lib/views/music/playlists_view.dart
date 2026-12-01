@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../controllers/audio_player_controller_service.dart';
 import '../../controllers/media_library_controller.dart';
 import '../../utils/theme.dart';
+import '../../widgets/app_empty_state.dart';
 import 'playlist_detail_view.dart';
 
 class PlaylistsView extends StatelessWidget {
@@ -34,25 +35,14 @@ class PlaylistsView extends StatelessWidget {
             ],
           ),
           body: playlists.isEmpty
-              ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.queue_music, size: 70, color: Colors.white24),
-                      const SizedBox(height: 16),
-                      const Text('Nenhuma playlist criada',
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white70)),
-                      const SizedBox(height: 8),
-                      const Text('Organize suas músicas favoritas em listas personalizadas.',
-                          style: TextStyle(color: Colors.white38)),
-                      const SizedBox(height: 16),
-                      ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primaryRed),
-                        icon: const Icon(Icons.add),
-                        label: const Text('Criar Primeira Playlist'),
-                        onPressed: () => _showCreatePlaylistDialog(context),
-                      ),
-                    ],
+              ? AppEmptyState(
+                  icon: Icons.queue_music,
+                  title: 'Nenhuma playlist criada',
+                  message: 'Organize suas músicas favoritas em listas personalizadas.',
+                  action: ElevatedButton.icon(
+                    icon: const Icon(Icons.add),
+                    label: const Text('Criar primeira playlist'),
+                    onPressed: () => _showCreatePlaylistDialog(context),
                   ),
                 )
               : ListView.builder(

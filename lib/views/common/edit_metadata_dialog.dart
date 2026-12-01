@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import '../../controllers/tmdb_controller.dart';
 import '../../utils/theme.dart';
 
 class EditMetadataDialog extends StatefulWidget {
@@ -55,37 +54,13 @@ class _EditMetadataDialogState extends State<EditMetadataDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _titleController,
-                    style: const TextStyle(color: Colors.white),
-                    decoration: const InputDecoration(
-                      labelText: 'Título',
-                      labelStyle: TextStyle(color: Colors.white60),
-                    ),
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.movie_filter_rounded, color: AppTheme.accentCyan),
-                  tooltip: 'Preencher com TMDB',
-                  onPressed: () async {
-                    final tmdb = TmdbController();
-                    final result = await tmdb.searchMovie(_titleController.text) ??
-                        await tmdb.searchSeries(_titleController.text);
-                    if (!mounted) return;
-                    if (result != null) {
-                      _titleController.text = result.title;
-                      _yearController.text = result.releaseYear.toString();
-                      if (result.overview.isNotEmpty) {
-                        _synopsisController.text = result.overview;
-                      }
-                      setState(() {});
-                    }
-                  },
-                ),
-              ],
+            TextField(
+              controller: _titleController,
+              style: const TextStyle(color: Colors.white),
+              decoration: const InputDecoration(
+                labelText: 'Título',
+                labelStyle: TextStyle(color: Colors.white60),
+              ),
             ),
             const SizedBox(height: 12),
             Row(

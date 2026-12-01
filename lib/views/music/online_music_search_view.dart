@@ -89,6 +89,7 @@ class _OnlineMusicSearchViewState extends State<OnlineMusicSearchView> {
                   border: InputBorder.none,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 ),
+                onChanged: (val) => online.search(val),
                 onSubmitted: (val) => online.search(val),
               ),
             ),

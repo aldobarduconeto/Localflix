@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
@@ -19,47 +20,67 @@ class MediaLibraryController extends ChangeNotifier {
   List<SongModel> _songs = [];
   List<PlaylistModel> _playlists = [];
 
+  List<MovieModel> _filteredMovies = [];
+  List<SeriesModel> _filteredSeries = [];
+  List<SongModel> _filteredSongs = [];
+  List<MovieModel> _continueWatchingMovies = [];
+  List<MovieModel> _favoriteMovies = [];
+  List<SeriesModel> _favoriteSeries = [];
+  List<SongModel> _favoriteSongs = [];
+
   bool _isLoading = true;
   String _searchQuery = '';
 
-  List<MovieModel> get movies => List.unmodifiable(_movies);
-  List<SeriesModel> get seriesList => List.unmodifiable(_seriesList);
+  List<MovieModel> get movies => UnmodifiableListView(_movies);
+  List<SeriesModel> get seriesList => UnmodifiableListView(_seriesList);
   List<SeriesModel> get series => seriesList;
-  List<SongModel> get songs => List.unmodifiable(_songs);
-  List<PlaylistModel> get playlists => List.unmodifiable(_playlists);
+  List<SongModel> get songs => UnmodifiableListView(_songs);
+  List<PlaylistModel> get playlists => UnmodifiableListView(_playlists);
   bool get isLoading => _isLoading;
   String get searchQuery => _searchQuery;
 
-  // Filtered lists
-  List<MovieModel> get filteredMovies {
-    if (_searchQuery.trim().isEmpty) return _movies;
-    final q = _searchQuery.toLowerCase();
-    return _movies.where((m) => m.title.toLowerCase().contains(q) || m.genre.toLowerCase().contains(q)).toList();
-  }
-
-  List<SeriesModel> get filteredSeries {
-    if (_searchQuery.trim().isEmpty) return _seriesList;
-    final q = _searchQuery.toLowerCase();
-    return _seriesList.where((s) => s.title.toLowerCase().contains(q) || s.genre.toLowerCase().contains(q)).toList();
-  }
-
-  List<SongModel> get filteredSongs {
-    if (_searchQuery.trim().isEmpty) return _songs;
-    final q = _searchQuery.toLowerCase();
-    return _songs.where((s) =>
-        s.title.toLowerCase().contains(q) ||
-        s.artist.toLowerCase().contains(q) ||
-        s.album.toLowerCase().contains(q)).toList();
-  }
+  // Filtered lists (memoized for O(1) instantaneous access)
+  List<MovieModel> get filteredMovies => UnmodifiableListView(_filteredMovies);
+  List<SeriesModel> get filteredSeries => UnmodifiableListView(_filteredSeries);
+  List<SongModel> get filteredSongs => UnmodifiableListView(_filteredSongs);
 
   // Recents & continue watching
-  List<MovieModel> get continueWatchingMovies =>
-      _movies.where((m) => m.progress > 0.02 && !m.isCompleted).toList();
+  List<MovieModel> get continueWatchingMovies => UnmodifiableListView(_continueWatchingMovies);
   List<MovieModel> get continueWatching => continueWatchingMovies;
 
-  List<MovieModel> get favoriteMovies => _movies.where((m) => m.isFavorite).toList();
-  List<SeriesModel> get favoriteSeries => _seriesList.where((s) => s.isFavorite).toList();
-  List<SongModel> get favoriteSongs => _songs.where((s) => s.isFavorite).toList();
+  List<MovieModel> get favoriteMovies => UnmodifiableListView(_favoriteMovies);
+  List<SeriesModel> get favoriteSeries => UnmodifiableListView(_favoriteSeries);
+  List<SongModel> get favoriteSongs => UnmodifiableListView(_favoriteSongs);
+
+  void _recomputeAll() {
+    _continueWatchingMovies = _movies.where((m) => m.progress > 0.02 && !m.isCompleted).toList();
+    _favoriteMovies = _movies.where((m) => m.isFavorite).toList();
+    _favoriteSeries = _seriesList.where((s) => s.isFavorite).toList();
+    _favoriteSongs = _songs.where((s) => s.isFavorite).toList();
+    _recomputeFiltered();
+  }
+
+  void _recomputeFiltered() {
+    final q = _searchQuery.trim().toLowerCase();
+    if (q.isEmpty) {
+      _filteredMovies = _movies;
+      _filteredSeries = _seriesList;
+      _filteredSongs = _songs;
+    } else {
+      _filteredMovies = _movies
+          .where((m) => m.title.toLowerCase().contains(q) || m.genre.toLowerCase().contains(q))
+          .toList();
+      _filteredSeries = _seriesList
+          .where((s) => s.title.toLowerCase().contains(q) || s.genre.toLowerCase().contains(q))
+          .toList();
+      _filteredSongs = _songs
+          .where((s) =>
+              s.title.toLowerCase().contains(q) ||
+              s.artist.toLowerCase().contains(q) ||
+              s.album.toLowerCase().contains(q))
+          .toList();
+    }
+  }
 
   Future<void> initialize() async {
     _isLoading = true;
@@ -68,16 +89,56 @@ class MediaLibraryController extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       
+      var removedTmdbMetadata = false;
+      var removedEmbeddedMedia = false;
       final moviesJson = prefs.getString(_keyMovies);
       if (moviesJson != null) {
         final List<dynamic> list = jsonDecode(moviesJson);
-        _movies = list.map((e) => MovieModel.fromJson(e as Map<String, dynamic>)).toList();
+        _movies = list.map((e) {
+          final json = Map<String, dynamic>.from(e as Map<String, dynamic>);
+          final poster = json['thumbnailPath'] as String? ?? '';
+          if (poster.contains('image.tmdb.org')) {
+            json['thumbnailPath'] = null;
+            json['genre'] = 'Geral';
+            json['releaseYear'] = 0;
+            json['synopsis'] = '';
+            removedTmdbMetadata = true;
+          }
+          return MovieModel.fromJson(json);
+        }).toList();
       }
 
       final seriesJson = prefs.getString(_keySeries);
       if (seriesJson != null) {
         final List<dynamic> list = jsonDecode(seriesJson);
-        _seriesList = list.map((e) => SeriesModel.fromJson(e as Map<String, dynamic>)).toList();
+        _seriesList = list.map((e) {
+          final json = Map<String, dynamic>.from(e as Map<String, dynamic>);
+          final poster = json['posterPath'] as String? ?? '';
+          if (poster.contains('image.tmdb.org')) {
+            json['posterPath'] = null;
+            json['genre'] = 'Geral';
+            json['releaseYear'] = 0;
+            json['synopsis'] = '';
+            removedTmdbMetadata = true;
+          }
+          final seasons = json['seasons'] as List<dynamic>? ?? const [];
+          json['seasons'] = seasons.map((seasonValue) {
+            final season = Map<String, dynamic>.from(seasonValue as Map<String, dynamic>);
+            final episodes = season['episodes'] as List<dynamic>? ?? const [];
+            season['episodes'] = episodes.map((episodeValue) {
+              final episode = Map<String, dynamic>.from(episodeValue as Map<String, dynamic>);
+              final thumbnail = episode['thumbnailPath'] as String? ?? '';
+              if (thumbnail.contains('image.tmdb.org')) {
+                episode['thumbnailPath'] = null;
+                episode['synopsis'] = '';
+                removedTmdbMetadata = true;
+              }
+              return episode;
+            }).toList();
+            return season;
+          }).toList();
+          return SeriesModel.fromJson(json);
+        }).toList();
       }
 
       final songsJson = prefs.getString(_keySongs);
@@ -92,27 +153,57 @@ class MediaLibraryController extends ChangeNotifier {
         _playlists = list.map((e) => PlaylistModel.fromJson(e as Map<String, dynamic>)).toList();
       }
 
-      // If storage is totally empty, load initial demonstrative catalog
-      if (_movies.isEmpty && _seriesList.isEmpty && _songs.isEmpty) {
-        loadSampleData();
+      bool isEmbeddedSample(String path) => path.replaceAll('\\', '/').startsWith('assets/sample/');
+      final movieCount = _movies.length;
+      _movies = _movies.where((movie) => !isEmbeddedSample(movie.filePath)).toList();
+      removedEmbeddedMedia = removedEmbeddedMedia || _movies.length != movieCount;
+
+      final songCount = _songs.length;
+      _songs = _songs.where((song) => !isEmbeddedSample(song.filePath)).toList();
+      removedEmbeddedMedia = removedEmbeddedMedia || _songs.length != songCount;
+
+      final retainedSeries = <SeriesModel>[];
+      for (final series in _seriesList) {
+        final containsEmbeddedEpisodes = series.allEpisodes.any((episode) => isEmbeddedSample(episode.filePath));
+        if (!containsEmbeddedEpisodes) {
+          retainedSeries.add(series);
+          continue;
+        }
+        removedEmbeddedMedia = true;
+        final seasons = series.seasons.map((season) {
+          return SeasonModel(
+            seasonNumber: season.seasonNumber,
+            title: season.title,
+            episodes: season.episodes.where((episode) => !isEmbeddedSample(episode.filePath)).toList(),
+          );
+        }).where((season) => season.episodes.isNotEmpty).toList();
+        if (seasons.isNotEmpty) {
+          retainedSeries.add(series.copyWith(seasons: seasons));
+        }
+      }
+      _seriesList = retainedSeries;
+
+      if (removedTmdbMetadata || removedEmbeddedMedia) {
+        await _saveToStorage();
       }
     } catch (e) {
       debugPrint('Erro ao inicializar MediaLibraryController: $e');
-      if (_movies.isEmpty && _seriesList.isEmpty && _songs.isEmpty) {
-        loadSampleData();
-      }
     } finally {
+      _recomputeAll();
       _isLoading = false;
       notifyListeners();
     }
   }
 
   void setSearchQuery(String query) {
+    if (_searchQuery == query) return;
     _searchQuery = query;
+    _recomputeFiltered();
     notifyListeners();
   }
 
   Future<void> _saveToStorage() async {
+    _recomputeAll();
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_keyMovies, jsonEncode(_movies.map((m) => m.toJson()).toList()));
@@ -378,6 +469,7 @@ class MediaLibraryController extends ChangeNotifier {
       allowMultiple: true,
       type: fileType,
       allowedExtensions: allowedExtensions,
+      withData: kIsWeb,
     );
 
     if (result == null || result.files.isEmpty) {
@@ -386,10 +478,21 @@ class MediaLibraryController extends ChangeNotifier {
 
     int count = 0;
     for (final file in result.files) {
-      final path = file.path;
+      String? path;
+      if (kIsWeb) {
+        final bytes = file.bytes;
+        if (bytes == null) continue;
+        path = Uri.dataFromBytes(
+          bytes,
+          mimeType: _mimeTypeForFile(file.name, type),
+        ).toString();
+      } else {
+        path = file.path;
+      }
       if (path == null) continue;
 
-      final rawName = p.basenameWithoutExtension(path);
+      final fileName = kIsWeb ? file.name : p.basename(path);
+      final rawName = p.basenameWithoutExtension(fileName);
       final size = file.size;
 
       switch (type) {
@@ -402,7 +505,7 @@ class MediaLibraryController extends ChangeNotifier {
             dateAdded: DateTime.now(),
             genre: 'Importado',
             releaseYear: DateTime.now().year,
-            synopsis: 'Arquivo de vídeo local importado: ${p.basename(path)}',
+            synopsis: 'Arquivo de vídeo local importado: $fileName',
           );
           _movies.insert(0, movie);
           count++;
@@ -427,7 +530,7 @@ class MediaLibraryController extends ChangeNotifier {
             episodeNumber: epNum,
             title: 'Episódio $epNum',
             filePath: path,
-            synopsis: 'Arquivo local: ${p.basename(path)}',
+            synopsis: 'Arquivo local: $fileName',
           );
 
           if (existingIdx != -1) {
@@ -498,6 +601,37 @@ class MediaLibraryController extends ChangeNotifier {
     return count;
   }
 
+  String _mimeTypeForFile(String fileName, MediaType type) {
+    final ext = p.extension(fileName).toLowerCase().replaceFirst('.', '');
+    switch (ext) {
+      case 'mp4':
+      case 'm4v':
+        return 'video/mp4';
+      case 'webm':
+        return 'video/webm';
+      case 'mov':
+        return 'video/quicktime';
+      case 'mkv':
+        return 'video/x-matroska';
+      case 'avi':
+        return 'video/x-msvideo';
+      case 'mp3':
+        return 'audio/mpeg';
+      case 'wav':
+        return 'audio/wav';
+      case 'aac':
+        return 'audio/aac';
+      case 'flac':
+        return 'audio/flac';
+      case 'm4a':
+        return 'audio/mp4';
+      case 'ogg':
+        return 'audio/ogg';
+      default:
+        return type == MediaType.music ? 'audio/mpeg' : 'video/mp4';
+    }
+  }
+
   String _cleanTitle(String raw) {
     return raw
         .replaceAll('.', ' ')
@@ -526,163 +660,4 @@ class MediaLibraryController extends ChangeNotifier {
     };
   }
 
-  void loadSampleData() {
-    _movies = [
-      MovieModel(
-        id: 'sample_mov_1',
-        title: 'Interestelar dos Sonhos',
-        filePath: 'assets/sample/sample_video.mp4',
-        duration: const Duration(hours: 2, minutes: 49),
-        lastPosition: const Duration(minutes: 42),
-        genre: 'Ficção Científica',
-        releaseYear: 2024,
-        synopsis: 'Uma jornada exploratória fascinante através do cosmos e do tempo.',
-        dateAdded: DateTime.now().subtract(const Duration(days: 2)),
-        isFavorite: true,
-      ),
-      MovieModel(
-        id: 'sample_mov_2',
-        title: 'Cyber City: Aurora 2099',
-        filePath: 'assets/sample/sample_video.mp4',
-        duration: const Duration(hours: 1, minutes: 54),
-        lastPosition: Duration.zero,
-        genre: 'Ação / Cyberpunk',
-        releaseYear: 2025,
-        synopsis: 'Em uma metrópole futurista submersa em neon, um detetive descobre uma IA renegada.',
-        dateAdded: DateTime.now().subtract(const Duration(days: 5)),
-      ),
-      MovieModel(
-        id: 'sample_mov_3',
-        title: 'O Enigma do Vale Perdido',
-        filePath: 'assets/sample/sample_video.mp4',
-        duration: const Duration(hours: 2, minutes: 10),
-        lastPosition: const Duration(minutes: 90),
-        genre: 'Aventura / Mistério',
-        releaseYear: 2023,
-        synopsis: 'Arqueólogos encontram ruínas misteriosas escondidas nas florestas mais densas do mundo.',
-        dateAdded: DateTime.now().subtract(const Duration(days: 10)),
-      ),
-    ];
-
-    _seriesList = [
-      SeriesModel(
-        id: 'sample_ser_1',
-        title: 'Sombra Digital',
-        genre: 'Suspense Tecnológico',
-        releaseYear: 2024,
-        synopsis: 'Especialistas em segurança cibernética enfrentam conspirações globais no submundo da internet.',
-        dateAdded: DateTime.now().subtract(const Duration(days: 4)),
-        isFavorite: true,
-        seasons: [
-          const SeasonModel(
-            seasonNumber: 1,
-            title: 'Temporada 1',
-            episodes: [
-              EpisodeModel(
-                id: 'ser1_s1_e1',
-                seriesId: 'sample_ser_1',
-                seasonNumber: 1,
-                episodeNumber: 1,
-                title: 'O Primeiro Byte',
-                filePath: 'assets/sample/sample_video.mp4',
-                duration: Duration(minutes: 52),
-                lastPosition: Duration(minutes: 52),
-                synopsis: 'Um ataque hacker inédito paralisa o sistema financeiro da capital.',
-              ),
-              EpisodeModel(
-                id: 'ser1_s1_e2',
-                seriesId: 'sample_ser_1',
-                seasonNumber: 1,
-                episodeNumber: 2,
-                title: 'Protocolo Fantasma',
-                filePath: 'assets/sample/sample_video.mp4',
-                duration: Duration(minutes: 48),
-                lastPosition: Duration(minutes: 18),
-                synopsis: 'A equipe descobre rastros digitais que apontam para dentro da própria corporação.',
-              ),
-              EpisodeModel(
-                id: 'ser1_s1_e3',
-                seriesId: 'sample_ser_1',
-                seasonNumber: 1,
-                episodeNumber: 3,
-                title: 'Chave Criptográfica',
-                filePath: 'assets/sample/sample_video.mp4',
-                duration: Duration(minutes: 50),
-                lastPosition: Duration.zero,
-                synopsis: 'Uma corrida contra o tempo para decifrar a chave mestre antes do próximo ataque.',
-              ),
-            ],
-          ),
-        ],
-      ),
-      SeriesModel(
-        id: 'sample_ser_2',
-        title: 'Crônicas do Espaço Profundo',
-        genre: 'Ficção Científica',
-        releaseYear: 2023,
-        synopsis: 'A tripulação da nave Orion viaja para os confins do universo em busca de um novo lar.',
-        dateAdded: DateTime.now().subtract(const Duration(days: 8)),
-        seasons: [
-          const SeasonModel(
-            seasonNumber: 1,
-            title: 'Temporada 1',
-            episodes: [
-              EpisodeModel(
-                id: 'ser2_s1_e1',
-                seriesId: 'sample_ser_2',
-                seasonNumber: 1,
-                episodeNumber: 1,
-                title: 'Decolagem Silenciosa',
-                filePath: 'assets/sample/sample_video.mp4',
-                duration: Duration(minutes: 60),
-                lastPosition: Duration.zero,
-                synopsis: 'A despedida da Terra rumo ao desconhecido interestelar.',
-              ),
-            ],
-          ),
-        ],
-      ),
-    ];
-
-    _songs = [
-      SongModel(
-        id: 'sample_mus_1',
-        title: 'Midnight Synthwave Journey',
-        artist: 'Neon Horizon',
-        album: 'Retrograde Dreams',
-        filePath: 'assets/sample/sample_audio.mp3',
-        duration: const Duration(minutes: 3, seconds: 45),
-        genre: 'Synthwave',
-        year: 2024,
-        dateAdded: DateTime.now().subtract(const Duration(days: 1)),
-        isFavorite: true,
-      ),
-      SongModel(
-        id: 'sample_mus_2',
-        title: 'Acoustic Rain & Coffee',
-        artist: 'Luna Morales',
-        album: 'Quiet Hours',
-        filePath: 'assets/sample/sample_audio.mp3',
-        duration: const Duration(minutes: 4, seconds: 12),
-        genre: 'Lo-Fi / Indie',
-        year: 2024,
-        dateAdded: DateTime.now().subtract(const Duration(days: 3)),
-        isFavorite: true,
-      ),
-      SongModel(
-        id: 'sample_mus_3',
-        title: 'Cosmic Beats & Pulses',
-        artist: 'Astral Echo',
-        album: 'Nebula',
-        filePath: 'assets/sample/sample_audio.mp3',
-        duration: const Duration(minutes: 5, seconds: 02),
-        genre: 'Electronic',
-        year: 2023,
-        dateAdded: DateTime.now().subtract(const Duration(days: 7)),
-      ),
-    ];
-
-    notifyListeners();
-    _saveToStorage();
-  }
 }

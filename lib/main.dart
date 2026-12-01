@@ -1,8 +1,10 @@
 import 'dart:ui';
-import 'dart:io';
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, kIsWeb, debugPrint, TargetPlatform;
 import 'package:fvp/fvp.dart' as fvp;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:window_manager/window_manager.dart';
 import 'controllers/app_update_controller.dart';
 import 'controllers/audio_equalizer_controller.dart';
 import 'controllers/audio_player_controller_service.dart';
@@ -18,18 +20,34 @@ import 'controllers/permissions_controller.dart';
 import 'controllers/sleep_timer_controller.dart';
 import 'controllers/stats_history_controller.dart';
 import 'controllers/subtitle_controller.dart';
-import 'controllers/tmdb_controller.dart';
 import 'controllers/video_player_controller_service.dart';
 import 'controllers/watchlist_controller.dart';
 import 'utils/theme.dart';
 import 'views/home/home_view.dart';
+import 'views/onboarding/welcome_view.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Initialize native video player engine (libmdk/ffmpeg) across desktop platforms
-  if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
-    fvp.registerWith();
+  if (!kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.linux ||
+          defaultTargetPlatform == TargetPlatform.macOS ||
+          defaultTargetPlatform == TargetPlatform.windows)) {
+    await windowManager.ensureInitialized();
+    await windowManager.setTitleBarStyle(
+      TitleBarStyle.hidden,
+      windowButtonVisibility: false,
+    );
+  }
+
+  // Initialize native video player engine (libmdk/ffmpeg) across all native platforms
+  // (Desktop & Mobile). Web uses video_player_web (HTML5).
+  if (!kIsWeb) {
+    try {
+      fvp.registerWith();
+    } catch (e) {
+      debugPrint('fvp indisponível, usando player nativo da plataforma: $e');
+    }
   }
 
   // Set system UI style (dark status bar / navigation bar)
@@ -61,18 +79,12 @@ void main() async {
     mediaLibraryController.initialize(),
     statsHistoryController.initialize(),
     bookmarkController.initialize(),
-    liveTvController.initialize(),
-    freeStreamingController.initialize(),
     continueWatchingController.initialize(),
     watchlistController.initialize(),
   ]);
 
   final onlineMusicController = OnlineMusicController();
-  final tmdbController = TmdbController();
   final appUpdateController = AppUpdateController();
-
-  // Enriquecimento automático TMDB em segundo plano sem travar inicialização
-  tmdbController.autoEnrichStreaming(freeStreamingController);
 
   final videoPlayerController = VideoPlayerControllerService(
     libraryController: mediaLibraryController,
@@ -99,7 +111,6 @@ void main() async {
     liveController: liveTvController,
     streamingController: freeStreamingController,
     onlineMusicController: onlineMusicController,
-    tmdbController: tmdbController,
     appUpdateController: appUpdateController,
     equalizerController: audioEqualizerController,
     castController: castController,
@@ -121,7 +132,6 @@ class LocalFlixApp extends StatelessWidget {
   final LiveTvController liveController;
   final FreeStreamingController streamingController;
   final OnlineMusicController onlineMusicController;
-  final TmdbController tmdbController;
   final AppUpdateController appUpdateController;
   final AudioEqualizerController equalizerController;
   final CastController castController;
@@ -142,7 +152,6 @@ class LocalFlixApp extends StatelessWidget {
     required this.liveController,
     required this.streamingController,
     required this.onlineMusicController,
-    required this.tmdbController,
     required this.appUpdateController,
     required this.equalizerController,
     required this.castController,
@@ -165,23 +174,32 @@ class LocalFlixApp extends StatelessWidget {
           PointerDeviceKind.stylus,
         },
       ),
-      home: HomeView(
-        libraryController: libraryController,
-        videoController: videoController,
-        audioController: audioController,
-        statsController: statsController,
-        bookmarkController: bookmarkController,
+      home: WelcomeGate(
         permissionsController: permissionsController,
-        liveController: liveController,
-        streamingController: streamingController,
-        onlineMusicController: onlineMusicController,
-        tmdbController: tmdbController,
-        appUpdateController: appUpdateController,
-        equalizerController: equalizerController,
-        castController: castController,
-        lyricsController: lyricsController,
-        continueWatchingController: continueWatchingController,
-        watchlistController: watchlistController,
+        home: HomeView(
+          libraryController: libraryController,
+          videoController: videoController,
+          audioController: audioController,
+          statsController: statsController,
+          bookmarkController: bookmarkController,
+          permissionsController: permissionsController,
+          liveController: liveController,
+          streamingController: streamingController,
+          onlineMusicController: onlineMusicController,
+          appUpdateController: appUpdateController,
+          equalizerController: equalizerController,
+          castController: castController,
+          lyricsController: lyricsController,
+          continueWatchingController: continueWatchingController,
+          watchlistController: watchlistController,
+        ),
+        onContinue: () async {
+          await Future.wait([
+            liveController.initialize(),
+            streamingController.initialize(),
+            appUpdateController.initialize(),
+          ]);
+        },
       ),
     );
   }

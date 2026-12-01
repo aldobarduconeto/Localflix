@@ -156,7 +156,8 @@ class _SeriesDetailViewState extends State<SeriesDetailView> {
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          _buildBadge('${currentSeries.releaseYear}'),
+                          if (currentSeries.releaseYear > 0)
+                            _buildBadge('${currentSeries.releaseYear}'),
                           _buildBadge('${currentSeries.seasons.length} Temporadas'),
                           _buildBadge('${currentSeries.totalEpisodes} Episódios'),
                           _buildBadge(currentSeries.genre, isAccent: true),

@@ -7,6 +7,7 @@ import '../../controllers/cast_controller.dart';
 import '../../controllers/video_player_controller_service.dart';
 import '../../models/media_type.dart';
 import '../../models/playback_state_model.dart';
+import '../../services/pluto_website_launcher.dart';
 import '../../utils/formatters.dart';
 import '../../utils/theme.dart';
 import '../common/sleep_timer_sheet.dart';
@@ -167,7 +168,7 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
     return PopScope(
       canPop: true,
       onPopInvokedWithResult: (didPop, result) {
-        if (didPop) {
+        if (didPop && !widget.videoController.isMiniPlayer) {
           widget.videoController.disposeCurrent();
         }
       },
@@ -534,6 +535,25 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
                   icon: const Icon(Icons.refresh_rounded, size: 18),
                   label: const Text('Tentar Novamente'),
                 ),
+                if (service.requiresPlutoWebsite) ...[
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final opened = await PlutoWebsiteLauncher.openOfficialSite(
+                        Navigator.of(context),
+                      );
+                      if (context.mounted && !opened) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('A Pluto TV integrada não está disponível nesta plataforma.'),
+                          ),
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.open_in_browser_rounded, size: 18),
+                    label: const Text('Assistir Pluto TV dentro do app'),
+                  ),
+                ],
               ],
             ),
           ),
@@ -541,26 +561,7 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
       );
     }
 
-    if (service.playbackState.status == PlayerStatus.loading) {
-      return Container(
-        color: const Color(0xFF09090D),
-        child: const Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CircularProgressIndicator(color: AppTheme.primaryRed),
-              SizedBox(height: 18),
-              Text(
-                'Conectando e decodificando mídia...',
-                style: TextStyle(color: Colors.white70, fontSize: 14),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    if (!isSimulated && controller != null && controller.value.isInitialized) {
+    if (controller != null && controller.value.isInitialized) {
       BoxFit boxFit;
       switch (fitMode) {
         case VideoFitMode.contain:
@@ -574,42 +575,45 @@ class _LocalVideoPlayerViewState extends State<LocalVideoPlayerView> {
           break;
       }
 
+      final hasValidSize = controller.value.size.width > 0 && controller.value.size.height > 0;
+      final effectiveAspectRatio = controller.value.aspectRatio > 0
+          ? controller.value.aspectRatio
+          : (hasValidSize ? controller.value.size.width / controller.value.size.height : 16 / 9);
+
+      final renderWidth = hasValidSize ? controller.value.size.width : (effectiveAspectRatio * 720);
+      final renderHeight = hasValidSize ? controller.value.size.height : 720.0;
+
       return SizedBox.expand(
         child: FittedBox(
           fit: boxFit,
           child: SizedBox(
-            width: controller.value.size.width,
-            height: controller.value.size.height,
+            width: renderWidth,
+            height: renderHeight,
             child: VideoPlayer(controller),
           ),
         ),
       );
     }
 
+    // Tela de carregamento enquanto o player nativo inicializa os primeiros frames
     return Container(
       color: const Color(0xFF09090D),
-      child: Center(
+      child: const Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppTheme.primaryRed.withValues(alpha: 0.12),
-                border: Border.all(color: AppTheme.primaryRed.withValues(alpha: 0.2)),
+            SizedBox(
+              width: 36,
+              height: 36,
+              child: CircularProgressIndicator(
+                strokeWidth: 3,
+                color: AppTheme.primaryRed,
               ),
-              child: const Icon(Icons.play_circle_fill_rounded, size: 72, color: AppTheme.primaryRed),
             ),
-            const SizedBox(height: 16),
-            const Text(
-              'Reprodução Ativa',
-              style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 6),
-            const Text(
-              'Streaming Adaptativo & Decodificação Local',
-              style: TextStyle(color: Colors.white38, fontSize: 12),
+            SizedBox(height: 18),
+            Text(
+              'Conectando e decodificando mídia...',
+              style: TextStyle(color: Colors.white70, fontSize: 14, fontWeight: FontWeight.w500),
             ),
           ],
         ),

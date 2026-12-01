@@ -1,5 +1,8 @@
 import 'dart:io';
+
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding, WidgetsBindingObserver;
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:permission_handler/permission_handler.dart';
@@ -9,105 +12,133 @@ import '../models/series_model.dart';
 import '../models/system_permission_model.dart';
 import 'media_library_controller.dart';
 
-class PermissionsController extends ChangeNotifier {
+class PermissionsController extends ChangeNotifier with WidgetsBindingObserver {
   List<SystemPermissionItem> _permissions = [];
   bool _isScanning = false;
+  bool _isCheckingPermissions = false;
   String _scanStatusMessage = '';
   int _scannedCount = 0;
 
   List<SystemPermissionItem> get permissions => List.unmodifiable(_permissions);
   bool get isScanning => _isScanning;
+  bool get isCheckingPermissions => _isCheckingPermissions;
   String get scanStatusMessage => _scanStatusMessage;
   int get scannedCount => _scannedCount;
 
-  bool get areAllGranted => _permissions.every((p) => p.isGranted);
+  bool get areAllGranted =>
+      _permissions.where((permission) => permission.isRequestable).every((permission) => permission.isGranted);
+  bool get canRequestMediaPermissions => _isAndroid;
+  bool get canScanFolders => !kIsWeb;
+
+  bool get _isAndroid => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   PermissionsController() {
     _initPermissionsList();
+    WidgetsBinding.instance.addObserver(this);
     checkAllPermissions();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      checkAllPermissions();
+    }
+  }
+
   void _initPermissionsList() {
+    if (!_isAndroid) {
+      _permissions = [
+        SystemPermissionItem(
+          type: AppPermissionType.storage,
+          title: 'Arquivos locais',
+          description: platformFileAccessDescription,
+          icon: Icons.folder_shared_outlined,
+          isGranted: true,
+          isRequestable: false,
+        ),
+      ];
+      return;
+    }
+
     _permissions = [
       const SystemPermissionItem(
-        type: AppPermissionType.storage,
-        title: 'Acesso ao Armazenamento e Pastas',
-        description: 'Permite selecionar e varrer pastas completas no dispositivo.',
-        icon: Icons.folder_shared_outlined,
-        isGranted: false,
-      ),
-      const SystemPermissionItem(
         type: AppPermissionType.videos,
-        title: 'Mídia de Vídeo (Filmes e Séries)',
-        description: 'Necessário para reproduzir arquivos de vídeo locais (.mp4, .mkv).',
+        title: 'Biblioteca de vídeos',
+        description: 'Permite localizar vídeos. Em versões antigas do Android, o sistema pode usar uma permissão compartilhada para mídia. A seleção individual continua disponível sem ela.',
         icon: Icons.video_library_outlined,
         isGranted: false,
       ),
       const SystemPermissionItem(
         type: AppPermissionType.audio,
-        title: 'Mídia de Áudio (Músicas)',
-        description: 'Necessário para acessar e reproduzir arquivos de áudio (.mp3, .flac).',
+        title: 'Biblioteca de áudio',
+        description: 'Permite localizar músicas. Em versões antigas do Android, o sistema pode usar uma permissão compartilhada para mídia. A seleção individual continua disponível sem ela.',
         icon: Icons.library_music_outlined,
         isGranted: false,
       ),
     ];
   }
 
-  Future<void> checkAllPermissions() async {
-    // No Desktop (Windows, macOS, Linux), o acesso aos arquivos é gerenciado pelo próprio sistema operacional
-    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
-      _permissions = _permissions.map((item) => item.copyWith(isGranted: true)).toList();
-      notifyListeners();
-      return;
+  String get platformFileAccessDescription {
+    if (kIsWeb) {
+      return 'O navegador solicita a seleção de cada arquivo. O LocalFlix não recebe acesso geral ao disco.';
     }
+    switch (defaultTargetPlatform) {
+      case TargetPlatform.iOS:
+        return 'O seletor Arquivos do iOS concede acesso somente aos itens que você escolher.';
+      case TargetPlatform.macOS:
+        return 'O macOS concede acesso somente aos arquivos e pastas escolhidos no seletor do sistema.';
+      case TargetPlatform.windows:
+        return 'O Windows concede acesso somente aos arquivos e pastas escolhidos no seletor do sistema.';
+      case TargetPlatform.linux:
+        return 'O seletor de arquivos do Linux permite escolher quais arquivos e pastas o app pode abrir.';
+      case TargetPlatform.android:
+        return 'Você pode escolher arquivos pelo seletor do Android sem conceder acesso amplo ao armazenamento.';
+      case TargetPlatform.fuchsia:
+        return 'O acesso a arquivos é concedido pelo seletor do sistema quando você escolhe um item.';
+    }
+  }
 
+  Future<void> checkAllPermissions() async {
+    if (_isCheckingPermissions) return;
+    _isCheckingPermissions = true;
+    notifyListeners();
     try {
+      if (!_isAndroid) {
+        _permissions = _permissions
+            .map((item) => item.copyWith(isGranted: true, isRequestable: false))
+            .toList();
+        return;
+      }
+
       final storageStatus = await Permission.storage.status;
-      final manageStorageStatus = await Permission.manageExternalStorage.status;
       final videosStatus = await Permission.videos.status;
       final audioStatus = await Permission.audio.status;
 
-      final isStorageGranted = storageStatus.isGranted || manageStorageStatus.isGranted;
-      final isVideosGranted = videosStatus.isGranted || isStorageGranted;
-      final isAudioGranted = audioStatus.isGranted || isStorageGranted;
-
       _permissions = [
         _permissions[0].copyWith(
-          isGranted: isStorageGranted,
-          isPermanentlyDenied: storageStatus.isPermanentlyDenied || manageStorageStatus.isPermanentlyDenied,
-        ),
-        _permissions[1].copyWith(
-          isGranted: isVideosGranted,
+          isGranted: videosStatus.isGranted || storageStatus.isGranted,
           isPermanentlyDenied: videosStatus.isPermanentlyDenied,
         ),
-        _permissions[2].copyWith(
-          isGranted: isAudioGranted,
+        _permissions[1].copyWith(
+          isGranted: audioStatus.isGranted || storageStatus.isGranted,
           isPermanentlyDenied: audioStatus.isPermanentlyDenied,
         ),
       ];
     } catch (e) {
       debugPrint('Erro ao checar permissões: $e');
+    } finally {
+      _isCheckingPermissions = false;
+      notifyListeners();
     }
-
-    notifyListeners();
   }
 
   Future<bool> requestPermission(AppPermissionType type) async {
-    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
-      return true;
-    }
+    if (!_isAndroid) return false;
 
     PermissionStatus status;
     switch (type) {
       case AppPermissionType.storage:
-        if (await Permission.manageExternalStorage.isRestricted) {
-          status = await Permission.storage.request();
-        } else {
-          status = await Permission.manageExternalStorage.request();
-          if (!status.isGranted) {
-            status = await Permission.storage.request();
-          }
-        }
+        status = await Permission.storage.request();
         break;
       case AppPermissionType.videos:
         status = await Permission.videos.request();
@@ -124,15 +155,8 @@ class PermissionsController extends ChangeNotifier {
     }
 
     await checkAllPermissions();
-    return status.isGranted;
-  }
-
-  Future<void> requestAllPermissions() async {
-    for (final perm in _permissions) {
-      if (!perm.isGranted) {
-        await requestPermission(perm.type);
-      }
-    }
+    return status.isGranted ||
+        _permissions.any((permission) => permission.type == type && permission.isGranted);
   }
 
   Future<void> openSystemSettings() async {
@@ -141,9 +165,19 @@ class PermissionsController extends ChangeNotifier {
 
   // --- VARREDURA COMPLETA DE PASTA (FOLDER SCANNER) ---
   Future<int> scanFolderAndImport(MediaLibraryController library) async {
-    final selectedDirectory = await FilePicker.platform.getDirectoryPath(
-      dialogTitle: 'Selecione uma pasta para escanear filmes, séries e músicas',
-    );
+    if (kIsWeb) return 0;
+
+    String? selectedDirectory;
+    try {
+      selectedDirectory = await FilePicker.platform.getDirectoryPath(
+        dialogTitle: 'Selecione uma pasta para escanear filmes, séries e músicas',
+      );
+    } catch (error) {
+      debugPrint('Erro ao abrir o seletor de pastas: $error');
+      _scanStatusMessage = 'Não foi possível abrir o seletor de pastas: $error';
+      notifyListeners();
+      return 0;
+    }
 
     if (selectedDirectory == null || selectedDirectory.isEmpty) {
       return 0;
@@ -155,127 +189,134 @@ class PermissionsController extends ChangeNotifier {
     notifyListeners();
 
     int importedCount = 0;
+    var scanFailed = false;
     const videoExtensions = ['.mp4', '.mkv', '.avi', '.mov', '.webm', '.m4v'];
     const audioExtensions = ['.mp3', '.flac', '.wav', '.aac', '.m4a', '.ogg'];
 
     try {
       final dir = Directory(selectedDirectory);
-      if (await dir.exists()) {
-        final entities = dir.listSync(recursive: true, followLinks: false);
+      if (!await dir.exists()) {
+        throw FileSystemException('A pasta selecionada não está disponível.', selectedDirectory);
+      }
+      await for (final entity in dir.list(recursive: true, followLinks: false)) {
+        if (entity is! File) continue;
 
-        for (final entity in entities) {
-          if (entity is File) {
-            final ext = p.extension(entity.path).toLowerCase();
-            final fileName = p.basenameWithoutExtension(entity.path);
+        final ext = p.extension(entity.path).toLowerCase();
+        final fileName = p.basenameWithoutExtension(entity.path);
 
-            if (videoExtensions.contains(ext)) {
-              final isSeries = RegExp(r'[sS]\d{1,2}[eE]\d{1,2}').hasMatch(fileName);
+        if (videoExtensions.contains(ext)) {
+          final isSeries = RegExp(r'[sS]\d{1,2}[eE]\d{1,2}').hasMatch(fileName);
+          if (isSeries) {
+            final parsed = _parseSeriesEpisode(fileName);
+            final seriesTitle = parsed['seriesTitle'] as String;
+            final seasonNum = parsed['season'] as int;
+            final epNum = parsed['episode'] as int;
 
-              if (isSeries) {
-                // Import as series episode
-                final parsed = _parseSeriesEpisode(fileName);
-                final seriesTitle = parsed['seriesTitle'] as String;
-                final seasonNum = parsed['season'] as int;
-                final epNum = parsed['episode'] as int;
+            final existingIdx = library.seriesList.indexWhere(
+              (series) => series.title.toLowerCase() == seriesTitle.toLowerCase(),
+            );
+            final episode = EpisodeModel(
+              id: 'ep_${DateTime.now().millisecondsSinceEpoch}_$importedCount',
+              seriesId: '',
+              seasonNumber: seasonNum,
+              episodeNumber: epNum,
+              title: 'Episódio $epNum',
+              filePath: entity.path,
+              synopsis: 'Arquivo escaneado: ${p.basename(entity.path)}',
+            );
 
-                final existingIdx = library.seriesList.indexWhere(
-                  (s) => s.title.toLowerCase() == seriesTitle.toLowerCase(),
-                );
-
-                final episode = EpisodeModel(
-                  id: 'ep_${DateTime.now().millisecondsSinceEpoch}_$importedCount',
-                  seriesId: '',
+            if (existingIdx != -1) {
+              final series = library.seriesList[existingIdx];
+              final seasons = List<SeasonModel>.from(series.seasons);
+              final seasonIdx = seasons.indexWhere((season) => season.seasonNumber == seasonNum);
+              if (seasonIdx != -1) {
+                final episodes = List<EpisodeModel>.from(seasons[seasonIdx].episodes)
+                  ..add(episode.copyWith(seriesId: series.id));
+                seasons[seasonIdx] = SeasonModel(
                   seasonNumber: seasonNum,
-                  episodeNumber: epNum,
-                  title: 'Episódio $epNum',
-                  filePath: entity.path,
-                  synopsis: 'Arquivo escaneado: ${p.basename(entity.path)}',
+                  title: seasons[seasonIdx].title,
+                  episodes: episodes,
                 );
-
-                if (existingIdx != -1) {
-                  final s = library.seriesList[existingIdx];
-                  final seasons = List<SeasonModel>.from(s.seasons);
-                  final sIdx = seasons.indexWhere((season) => season.seasonNumber == seasonNum);
-                  if (sIdx != -1) {
-                    final eps = List<EpisodeModel>.from(seasons[sIdx].episodes);
-                    eps.add(episode.copyWith(seriesId: s.id));
-                    seasons[sIdx] = SeasonModel(
-                      seasonNumber: seasonNum,
-                      title: seasons[sIdx].title,
-                      episodes: eps,
-                    );
-                  } else {
-                    seasons.add(SeasonModel(
-                      seasonNumber: seasonNum,
-                      title: 'Temporada $seasonNum',
-                      episodes: [episode.copyWith(seriesId: s.id)],
-                    ));
-                  }
-                  await library.addSeries(s.copyWith(seasons: seasons));
-                } else {
-                  final sId = 'series_${DateTime.now().millisecondsSinceEpoch}_$importedCount';
-                  final newS = SeriesModel(
-                    id: sId,
-                    title: seriesTitle,
-                    genre: 'Escaneado',
-                    releaseYear: DateTime.now().year,
-                    synopsis: 'Importado da pasta ${p.basename(selectedDirectory)}',
-                    dateAdded: DateTime.now(),
-                    seasons: [
-                      SeasonModel(
-                        seasonNumber: seasonNum,
-                        title: 'Temporada $seasonNum',
-                        episodes: [episode.copyWith(seriesId: sId)],
-                      )
-                    ],
-                  );
-                  await library.addSeries(newS);
-                }
               } else {
-                // Import as movie
-                final movie = MovieModel(
-                  id: 'movie_${DateTime.now().millisecondsSinceEpoch}_$importedCount',
-                  title: _cleanTitle(fileName),
-                  filePath: entity.path,
-                  fileSizeBytes: await entity.length(),
-                  dateAdded: DateTime.now(),
-                  genre: 'Escaneado',
-                  releaseYear: DateTime.now().year,
-                  synopsis: 'Importado da pasta ${p.basename(selectedDirectory)}',
-                );
-                await library.addMovie(movie);
+                seasons.add(SeasonModel(
+                  seasonNumber: seasonNum,
+                  title: 'Temporada $seasonNum',
+                  episodes: [episode.copyWith(seriesId: series.id)],
+                ));
               }
-              importedCount++;
-            } else if (audioExtensions.contains(ext)) {
-              // Import as song
-              final song = SongModel(
-                id: 'song_${DateTime.now().millisecondsSinceEpoch}_$importedCount',
-                title: _cleanTitle(fileName),
-                artist: 'Artista Local',
-                album: p.basename(entity.parent.path),
-                filePath: entity.path,
-                fileSizeBytes: await entity.length(),
+              await library.addSeries(series.copyWith(seasons: seasons));
+            } else {
+              final seriesId = 'series_${DateTime.now().millisecondsSinceEpoch}_$importedCount';
+              final newSeries = SeriesModel(
+                id: seriesId,
+                title: seriesTitle,
+                genre: 'Escaneado',
+                releaseYear: DateTime.now().year,
+                synopsis: 'Importado da pasta ${p.basename(selectedDirectory)}',
                 dateAdded: DateTime.now(),
+                seasons: [
+                  SeasonModel(
+                    seasonNumber: seasonNum,
+                    title: 'Temporada $seasonNum',
+                    episodes: [episode.copyWith(seriesId: seriesId)],
+                  )
+                ],
               );
-              await library.addSong(song);
-              importedCount++;
+              await library.addSeries(newSeries);
             }
-
-            _scannedCount = importedCount;
-            _scanStatusMessage = '$importedCount arquivos encontrados e adicionados...';
-            notifyListeners();
+          } else {
+            final movie = MovieModel(
+              id: 'movie_${DateTime.now().millisecondsSinceEpoch}_$importedCount',
+              title: _cleanTitle(fileName),
+              filePath: entity.path,
+              fileSizeBytes: await entity.length(),
+              dateAdded: DateTime.now(),
+              genre: 'Escaneado',
+              releaseYear: DateTime.now().year,
+              synopsis: 'Importado da pasta ${p.basename(selectedDirectory)}',
+            );
+            await library.addMovie(movie);
           }
+          importedCount++;
+        } else if (audioExtensions.contains(ext)) {
+          final song = SongModel(
+            id: 'song_${DateTime.now().millisecondsSinceEpoch}_$importedCount',
+            title: _cleanTitle(fileName),
+            artist: 'Artista Local',
+            album: p.basename(entity.parent.path),
+            filePath: entity.path,
+            fileSizeBytes: await entity.length(),
+            dateAdded: DateTime.now(),
+          );
+          await library.addSong(song);
+          importedCount++;
+        }
+
+        if (_scannedCount != importedCount) {
+          _scannedCount = importedCount;
+          _scanStatusMessage = '$importedCount arquivos encontrados e adicionados...';
+          notifyListeners();
         }
       }
     } catch (e) {
       debugPrint('Erro na varredura de pasta: $e');
+      scanFailed = true;
+      _scanStatusMessage = 'Não foi possível acessar a pasta selecionada: $e';
     } finally {
       _isScanning = false;
-      _scanStatusMessage = 'Varredura concluída! $importedCount item(ns) adicionados.';
+      if (!scanFailed) {
+        _scanStatusMessage = 'Varredura concluída! $importedCount item(ns) adicionados.';
+      }
       notifyListeners();
     }
 
     return importedCount;
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   String _cleanTitle(String raw) {

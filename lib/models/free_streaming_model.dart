@@ -12,19 +12,22 @@ class FreeEpisodeModel {
   final String streamUrl;
   final Duration duration;
   final String synopsis;
+  final int seasonNumber;
 
   const FreeEpisodeModel({
     required this.id,
     required this.episodeNumber,
     required this.title,
     required this.streamUrl,
-    this.duration = const Duration(minutes: 45),
-    this.synopsis = 'Sem sinopse disponível.',
+    this.duration = Duration.zero,
+    this.synopsis = '',
+    this.seasonNumber = 1,
   });
 
   Map<String, dynamic> toJson() {
     return {
       'id': id,
+      'seasonNumber': seasonNumber,
       'episodeNumber': episodeNumber,
       'title': title,
       'streamUrl': streamUrl,
@@ -36,11 +39,12 @@ class FreeEpisodeModel {
   factory FreeEpisodeModel.fromJson(Map<String, dynamic> json) {
     return FreeEpisodeModel(
       id: json['id'] as String,
+      seasonNumber: (json['seasonNumber'] as num?)?.toInt() ?? 1,
       episodeNumber: (json['episodeNumber'] as num?)?.toInt() ?? 1,
       title: json['title'] as String,
       streamUrl: json['streamUrl'] as String,
       duration: Duration(milliseconds: (json['durationMs'] as num?)?.toInt() ?? 0),
-      synopsis: json['synopsis'] as String? ?? 'Sem sinopse disponível.',
+      synopsis: json['synopsis'] as String? ?? '',
     );
   }
 }
@@ -67,9 +71,9 @@ class FreeStreamingModel {
     required this.streamUrl,
     this.posterUrl,
     this.genre = 'Geral',
-    this.releaseYear = 2023,
-    this.duration = const Duration(hours: 1, minutes: 30),
-    this.synopsis = 'Conteúdo sob demanda disponível em alta definição.',
+    this.releaseYear = 0,
+    this.duration = Duration.zero,
+    this.synopsis = '',
     this.episodes = const [],
     this.isFavorite = false,
   });
@@ -138,9 +142,9 @@ class FreeStreamingModel {
       streamUrl: json['streamUrl'] as String,
       posterUrl: json['posterUrl'] as String?,
       genre: json['genre'] as String? ?? 'Geral',
-      releaseYear: (json['releaseYear'] as num?)?.toInt() ?? 2023,
+      releaseYear: (json['releaseYear'] as num?)?.toInt() ?? 0,
       duration: Duration(milliseconds: (json['durationMs'] as num?)?.toInt() ?? 0),
-      synopsis: json['synopsis'] as String? ?? 'Conteúdo sob demanda.',
+      synopsis: json['synopsis'] as String? ?? '',
       episodes: (json['episodes'] as List<dynamic>? ?? [])
           .map((e) => FreeEpisodeModel.fromJson(e as Map<String, dynamic>))
           .toList(),

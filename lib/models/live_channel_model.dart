@@ -1,8 +1,10 @@
 enum StreamProvider {
-  plutoTv('Pluto TV', '0xFFE50914'),
+  openTv('TV Aberta', '0xFF00E676'),
   runtimeTv('Runtime TV', '0xFF00E5FF'),
   plexTv('Plex TV', '0xFFE5A00D'),
-  tubiTv('Tubi TV', '0xFFFA3200');
+  tubiTv('Tubi TV', '0xFFFA3200'),
+  fastTv('FAST TV', '0xFFE50914'),
+  plutoTv('Pluto TV', '0xFFE50914');
 
   final String displayName;
   final String badgeColorHex;

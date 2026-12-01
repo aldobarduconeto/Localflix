@@ -369,7 +369,6 @@ jobs:
 
             ### ✨ Recursos e Destaques:
             - **Otimização de Rede & Buffer Ultra:** saturação máxima de banda para streaming HLS/DASH em 1080p FHD sem quedas de taxa de quadros.
-            - **TMDB (The Movie Database):** integração nativa para obtenção de pôsteres em HD, sinopses e anos de lançamento para arquivos locais e streaming.
             - **Spotify Hub:** busca aberta e streaming online de músicas e playlists com visual Glassmorphism e qualidade até 320 kbps.
             - **FAST Live TV & Streaming On-Demand:** canais 24h e catálogo VOD sob demanda de Pluto TV, Runtime, Plex e Tubi em alta definição.
             - **Android TV & Gamepads:** navegação espacial por D-Pad, anéis de foco cinematográficos (`TvFocusable`), atalhos Xbox/PS e interface 10-foot UI.

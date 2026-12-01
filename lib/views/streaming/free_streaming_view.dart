@@ -1,19 +1,24 @@
 import 'package:material_ui/material_ui.dart';
 import '../../controllers/free_streaming_controller.dart';
 import '../../controllers/video_player_controller_service.dart';
+import '../../controllers/watchlist_controller.dart';
 import '../../models/free_streaming_model.dart';
 import '../../models/live_channel_model.dart';
+import '../../services/pluto_website_launcher.dart';
 import '../../utils/theme.dart';
+import '../../widgets/app_empty_state.dart';
 import '../../widgets/media_card.dart';
 import 'free_streaming_detail_view.dart';
 
 class FreeStreamingView extends StatelessWidget {
   final FreeStreamingController streamingController;
   final VideoPlayerControllerService videoController;
+  final WatchlistController watchlistController;
 
   const FreeStreamingView({
     super.key,
     required this.streamingController,
+    required this.watchlistController,
     required this.videoController,
   });
 
@@ -26,6 +31,10 @@ class FreeStreamingView extends StatelessWidget {
         final selectedType = streamingController.selectedType;
         final selectedProvider = streamingController.selectedProvider;
         final selectedGenre = streamingController.selectedGenre;
+        final catalogProviders = streamingController.catalog.map((item) => item.provider).toSet();
+        final availableProviders = StreamProvider.values
+            .where(catalogProviders.contains)
+            .toList();
 
         return Scaffold(
           backgroundColor: AppTheme.darkBackground,
@@ -53,34 +62,15 @@ class FreeStreamingView extends StatelessWidget {
                         color: Colors.white,
                         onTap: () => streamingController.setSelectedProvider(null),
                       ),
-                      const SizedBox(width: 8),
-                      _buildFilterChip(
-                        label: 'Pluto TV',
-                        isSelected: selectedProvider == StreamProvider.plutoTv,
-                        color: AppTheme.primaryRed,
-                        onTap: () => streamingController.setSelectedProvider(StreamProvider.plutoTv),
-                      ),
-                      const SizedBox(width: 8),
-                      _buildFilterChip(
-                        label: 'Runtime TV',
-                        isSelected: selectedProvider == StreamProvider.runtimeTv,
-                        color: AppTheme.accentCyan,
-                        onTap: () => streamingController.setSelectedProvider(StreamProvider.runtimeTv),
-                      ),
-                      const SizedBox(width: 8),
-                      _buildFilterChip(
-                        label: 'Plex TV',
-                        isSelected: selectedProvider == StreamProvider.plexTv,
-                        color: const Color(0xFFE5A00D),
-                        onTap: () => streamingController.setSelectedProvider(StreamProvider.plexTv),
-                      ),
-                      const SizedBox(width: 8),
-                      _buildFilterChip(
-                        label: 'Tubi TV',
-                        isSelected: selectedProvider == StreamProvider.tubiTv,
-                        color: const Color(0xFFFA3200),
-                        onTap: () => streamingController.setSelectedProvider(StreamProvider.tubiTv),
-                      ),
+                      for (final provider in availableProviders) ...[
+                        const SizedBox(width: 8),
+                        _buildFilterChip(
+                          label: provider.displayName,
+                          isSelected: selectedProvider == provider,
+                          color: Color(int.parse(provider.badgeColorHex.substring(2), radix: 16)),
+                          onTap: () => streamingController.setSelectedProvider(provider),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -140,16 +130,16 @@ class FreeStreamingView extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: isSel ? FontWeight.w800 : FontWeight.w500,
-                            color: isSel ? Colors.black : AppTheme.textSecondary,
+                            color: isSel ? Colors.white : AppTheme.textSecondary,
                           ),
                         ),
                         selected: isSel,
-                        selectedColor: AppTheme.accentCyan,
+                        selectedColor: AppTheme.primaryRed,
                         backgroundColor: AppTheme.cardBackground,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                           side: BorderSide(
-                            color: isSel ? AppTheme.accentCyan : Colors.white.withValues(alpha: 0.08),
+                            color: isSel ? AppTheme.primaryRed : Colors.white.withValues(alpha: 0.08),
                             width: 1,
                           ),
                         ),
@@ -161,20 +151,103 @@ class FreeStreamingView extends StatelessWidget {
               ),
               const SizedBox(height: 6),
 
-              // Items Grid
+              // Sub-header status & refresh bar
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Row(
+                  children: [
+                    Text(
+                      '${items.length} títulos disponíveis',
+                      style: const TextStyle(
+                        color: Colors.white54,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const Spacer(),
+                    if (streamingController.isRefreshing)
+                      const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppTheme.accentCyan,
+                        ),
+                      )
+                    else
+                      InkWell(
+                        onTap: () => streamingController.fetchCatalogFromWeb(
+                          forceRefresh: true,
+                        ),
+                        borderRadius: BorderRadius.circular(8),
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.refresh_rounded, size: 14, color: AppTheme.accentCyan),
+                              SizedBox(width: 4),
+                              Text(
+                                'Atualizar',
+                                style: TextStyle(
+                                  color: AppTheme.accentCyan,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    const SizedBox(width: 8),
+                    InkWell(
+                        onTap: () async {
+                          final opened = await PlutoWebsiteLauncher.openOfficialSite(
+                            Navigator.of(context),
+                          );
+                          if (!context.mounted || opened) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('A Pluto TV integrada não está disponível nesta plataforma.'),
+                            ),
+                          );
+                        },
+                        borderRadius: BorderRadius.circular(8),
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.open_in_new_rounded, size: 14, color: AppTheme.accentCyan),
+                              SizedBox(width: 4),
+                              Text(
+                                'Abrir Pluto TV no app',
+                                style: TextStyle(
+                                  color: AppTheme.accentCyan,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+
+              // Catálogo acessado no site oficial
               Expanded(
                 child: items.isEmpty
-                    ? const Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.movie_filter_outlined, size: 60, color: Colors.white24),
-                            SizedBox(height: 12),
-                            Text('Nenhum título encontrado', style: TextStyle(color: Colors.white70, fontSize: 16, fontWeight: FontWeight.bold)),
-                            SizedBox(height: 6),
-                            Text('Tente ajustar o gênero ou provedor.', style: TextStyle(color: Colors.white38, fontSize: 13)),
-                          ],
-                        ),
+                    ? ListView(
+                        children: const [
+                          SizedBox(height: 120),
+                          AppEmptyState(
+                            icon: Icons.movie_filter_outlined,
+                            title: 'Nenhum título encontrado',
+                            message: 'Explore o catálogo e assista a filmes, séries e canais da Pluto TV nesta tela integrada.',
+                          ),
+                        ],
                       )
                     : GridView.builder(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -196,8 +269,11 @@ class FreeStreamingView extends StatelessWidget {
                           return MediaCard(
                             width: double.infinity,
                             title: item.title,
-                            subtitle: '${item.provider.displayName} • ${item.genre}',
-                            tag: item.isSeries ? 'SÉRIE' : 'FILME',
+                            subtitle: [
+                              item.provider.displayName,
+                              if (item.genre.trim().isNotEmpty) item.genre,
+                            ].join(' • '),
+                            tag: item.genre.trim().isNotEmpty ? item.genre : item.provider.displayName,
                             posterUrl: item.posterUrl,
                             defaultIcon: item.isSeries ? Icons.tv_rounded : Icons.local_movies_rounded,
                             onTap: () {
@@ -207,6 +283,7 @@ class FreeStreamingView extends StatelessWidget {
                                   builder: (c) => FreeStreamingDetailView(
                                     item: item,
                                     streamingController: streamingController,
+                                    watchlistController: watchlistController,
                                     videoController: videoController,
                                   ),
                                 ),
@@ -214,7 +291,7 @@ class FreeStreamingView extends StatelessWidget {
                             },
                           );
                         },
-                      ),
+                ),
               ),
             ],
           ),
@@ -234,12 +311,12 @@ class FreeStreamingView extends StatelessWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
           decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFF0A84FF) : Colors.transparent,
+            color: isSelected ? AppTheme.primaryRed : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
             boxShadow: isSelected
                 ? [
                     BoxShadow(
-                      color: const Color(0xFF0A84FF).withValues(alpha: 0.3),
+                      color: AppTheme.primaryRed.withValues(alpha: 0.3),
                       blurRadius: 6,
                       offset: const Offset(0, 2),
                     ),
@@ -273,12 +350,12 @@ class FreeStreamingView extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
           color: isSelected
-              ? const Color(0xFF0A84FF).withValues(alpha: 0.22)
+              ? AppTheme.primaryRed.withValues(alpha: 0.22)
               : Colors.white.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: isSelected
-                ? const Color(0xFF0A84FF).withValues(alpha: 0.45)
+                ? AppTheme.primaryRed.withValues(alpha: 0.45)
                 : Colors.white.withValues(alpha: 0.06),
             width: 0.8,
           ),

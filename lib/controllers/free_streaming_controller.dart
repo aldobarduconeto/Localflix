@@ -1,56 +1,175 @@
+import 'dart:collection';
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/free_streaming_model.dart';
 import '../models/live_channel_model.dart';
+import '../services/pluto_website_launcher.dart';
+import '../services/stream_catalog_http_client.dart';
 
 class FreeStreamingController extends ChangeNotifier {
   static const String _keyFavorites = 'localflix_streaming_favorites';
+  static const String _keyCatalogCache =
+      'localflix_cached_streaming_catalog_v7';
+  static const String _keyCatalogUpdatedAt =
+      'localflix_streaming_catalog_updated_at';
 
   List<FreeStreamingModel> _catalog = [];
+  List<FreeStreamingModel> _filteredCatalog = [];
+  List<String> _genres = ['Todos'];
+  List<FreeStreamingModel> _featuredItems = [];
+  List<FreeStreamingModel> _freeMovies = [];
+  List<FreeStreamingModel> _freeSeries = [];
+  List<FreeStreamingModel> _favoriteItems = [];
+
   bool _isLoading = false;
+  bool _isRefreshing = false;
   String _searchQuery = '';
   StreamingType? _selectedType;
   StreamProvider? _selectedProvider;
   String _selectedGenre = 'Todos';
   List<String> _favoriteIds = [];
+  DateTime? _lastRefreshTime;
 
-  List<FreeStreamingModel> get catalog => List.unmodifiable(_catalog);
+  List<FreeStreamingModel> get catalog => UnmodifiableListView(_catalog);
+  List<FreeStreamingModel> get filteredCatalog =>
+      UnmodifiableListView(_filteredCatalog);
+  List<String> get genres => UnmodifiableListView(_genres);
+  List<FreeStreamingModel> get featuredItems =>
+      UnmodifiableListView(_featuredItems);
+  List<FreeStreamingModel> get freeMovies => UnmodifiableListView(_freeMovies);
+  List<FreeStreamingModel> get freeSeries => UnmodifiableListView(_freeSeries);
+  List<FreeStreamingModel> get favoriteItems =>
+      UnmodifiableListView(_favoriteItems);
+
   bool get isLoading => _isLoading;
+  bool get isRefreshing => _isRefreshing;
   String get searchQuery => _searchQuery;
   StreamingType? get selectedType => _selectedType;
   StreamProvider? get selectedProvider => _selectedProvider;
   String get selectedGenre => _selectedGenre;
+  DateTime? get lastRefreshTime => _lastRefreshTime;
 
-  List<String> get genres => [
-        'Todos',
-        'Ação',
-        'Ficção Científica',
-        'Suspense',
-        'Comédia',
-        'Terror',
-        'Drama',
-        'Aventura',
-        'Clássico',
-      ];
+  bool _isOnDemandItem(FreeStreamingModel item) =>
+      item.id.startsWith('pluto_vod_') && !item.streamUrl.contains('/channel/');
 
-  List<FreeStreamingModel> get filteredCatalog {
-    return _catalog.where((item) {
+  void _recomputeAll() {
+    _featuredItems = _catalog.take(8).toList();
+    _freeMovies = _catalog.where((i) => i.type == StreamingType.movie).toList();
+    _freeSeries =
+        _catalog.where((i) => i.type == StreamingType.series).toList();
+    _favoriteItems = _catalog.where((i) => i.isFavorite).toList();
+
+    final genreSet = <String>{
+      'Todos',
+      'Cinema',
+      'Séries',
+      'Ação',
+      'Aventura',
+      'Comédia',
+      'Drama',
+      'Ficção Científica',
+      'Suspense',
+      'Terror',
+      'Animação',
+      'Documentários',
+      'Clássico',
+      'Família',
+      'Infantil',
+      'Música',
+      'Entretenimento',
+    };
+    for (final item in _catalog) {
+      final formatted = formatGenre(item.genre);
+      if (formatted.isNotEmpty &&
+          !formatted.contains(':') &&
+          formatted.length < 24) {
+        genreSet.add(formatted);
+      }
+    }
+    _genres = genreSet.toList();
+    _recomputeFiltered();
+  }
+
+  static String formatGenre(String raw) {
+    var g = raw.trim();
+    if (g.isEmpty) return 'Geral';
+    if (g.contains(':')) {
+      final parts =
+          g.split(':').map((p) => p.trim()).where((p) => p.isNotEmpty).toList();
+      if (parts.length > 1) {
+        final last = parts.last;
+        if (last.toLowerCase() != 'movies' && last.toLowerCase() != 'general') {
+          g = last;
+        } else {
+          g = parts.first;
+        }
+      }
+    }
+    if (g.contains('FamilyMovies')) g = 'Família';
+    if (g.contains('General Movies')) g = 'Cinema';
+
+    final lower = g.toLowerCase();
+    if (lower == 'movies' || lower == 'cinema' || lower == 'filmes')
+      return 'Cinema';
+    if (lower == 'series' || lower == 'séries') return 'Séries';
+    if (lower == 'animation' || lower == 'animação' || lower == 'anime')
+      return 'Animação';
+    if (lower == 'action' || lower == 'ação') return 'Ação';
+    if (lower == 'adventure' || lower == 'aventura') return 'Aventura';
+    if (lower == 'comedy' || lower == 'comédia') return 'Comédia';
+    if (lower == 'drama') return 'Drama';
+    if (lower == 'horror' || lower == 'terror') return 'Terror';
+    if (lower == 'thriller' || lower == 'suspense') return 'Suspense';
+    if (lower == 'sci-fi' ||
+        lower == 'science fiction' ||
+        lower == 'ficção científica') return 'Ficção Científica';
+    if (lower == 'documentary' ||
+        lower == 'documentários' ||
+        lower == 'documentario') return 'Documentários';
+    if (lower == 'classic' || lower == 'clássico' || lower == 'classicos')
+      return 'Clássico';
+    if (lower == 'kids' || lower == 'infantil' || lower == 'children')
+      return 'Infantil';
+    if (lower == 'family' || lower == 'família') return 'Família';
+    if (lower == 'music' || lower == 'música') return 'Música';
+    if (lower == 'religious' || lower == 'religioso' || lower == 'religião')
+      return 'Religioso';
+    if (lower == 'entertainment' || lower == 'entretenimento')
+      return 'Entretenimento';
+    if (lower == 'news' || lower == 'notícias') return 'Notícias';
+    if (lower == 'sports' || lower == 'esportes') return 'Esportes';
+    if (lower == 'culture' || lower == 'cultura') return 'Cultura';
+
+    return g.length > 1
+        ? '${g[0].toUpperCase()}${g.substring(1)}'
+        : g.toUpperCase();
+  }
+
+  void _recomputeFiltered() {
+    final q = _searchQuery.trim().toLowerCase();
+    _filteredCatalog = _catalog.where((item) {
       if (_selectedType != null && item.type != _selectedType) {
         return false;
       }
       if (_selectedProvider != null && item.provider != _selectedProvider) {
         return false;
       }
-      if (_selectedGenre != 'Todos' &&
-          !item.genre.toLowerCase().contains(_selectedGenre.toLowerCase())) {
-        return false;
+      if (_selectedGenre != 'Todos') {
+        final itemFmt = formatGenre(item.genre).toLowerCase();
+        final selLower = _selectedGenre.toLowerCase();
+        if (itemFmt != selLower &&
+            !item.genre.toLowerCase().contains(selLower)) {
+          return false;
+        }
       }
-      if (_searchQuery.trim().isNotEmpty) {
-        final q = _searchQuery.toLowerCase();
+      if (q.isNotEmpty) {
         final matchTitle = item.title.toLowerCase().contains(q);
         final matchGenre = item.genre.toLowerCase().contains(q);
         final matchSynopsis = item.synopsis.toLowerCase().contains(q);
-        final matchProvider = item.provider.displayName.toLowerCase().contains(q);
+        final matchProvider =
+            item.provider.displayName.toLowerCase().contains(q);
         if (!matchTitle && !matchGenre && !matchSynopsis && !matchProvider) {
           return false;
         }
@@ -59,14 +178,6 @@ class FreeStreamingController extends ChangeNotifier {
     }).toList();
   }
 
-  List<FreeStreamingModel> get featuredItems => _catalog.take(5).toList();
-  List<FreeStreamingModel> get freeMovies =>
-      _catalog.where((i) => i.type == StreamingType.movie).toList();
-  List<FreeStreamingModel> get freeSeries =>
-      _catalog.where((i) => i.type == StreamingType.series).toList();
-  List<FreeStreamingModel> get favoriteItems =>
-      _catalog.where((i) => i.isFavorite).toList();
-
   Future<void> initialize() async {
     _isLoading = true;
     notifyListeners();
@@ -74,33 +185,212 @@ class FreeStreamingController extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       _favoriteIds = prefs.getStringList(_keyFavorites) ?? [];
-      _loadStreamingCatalog();
+      final updatedAt = prefs.getInt(_keyCatalogUpdatedAt);
+      if (updatedAt != null) {
+        _lastRefreshTime = DateTime.fromMillisecondsSinceEpoch(updatedAt);
+      }
+      // 1. Carrega do cache local para resposta imediata
+      final cachedJson = prefs.getString(_keyCatalogCache);
+      if (cachedJson != null && cachedJson.isNotEmpty) {
+        try {
+          final List decoded = jsonDecode(cachedJson);
+          var cacheNeedsRewrite = false;
+          final loaded = decoded
+              .map((item) => FreeStreamingModel.fromJson(item as Map<String, dynamic>))
+              .where(_isOnDemandItem)
+              .map((item) {
+                final playbackTarget = item.copyWith(
+                  streamUrl: PlutoWebsiteLauncher.vodUrl(
+                    item.id.substring('pluto_vod_'.length),
+                    isSeries: item.isSeries,
+                  ),
+                  isFavorite: _favoriteIds.contains(item.id),
+                );
+                cacheNeedsRewrite = cacheNeedsRewrite ||
+                    playbackTarget.streamUrl != item.streamUrl;
+                return playbackTarget;
+              })
+              .toList();
+
+          _catalog = loaded;
+          if (loaded.length != decoded.length || cacheNeedsRewrite) {
+            await prefs.setString(
+              _keyCatalogCache,
+              jsonEncode(loaded.map((item) => item.toJson()).toList()),
+            );
+          }
+        } catch (_) {
+          _loadStreamingCatalog();
+        }
+      } else {
+        _loadStreamingCatalog();
+      }
     } catch (e) {
       debugPrint('Erro ao inicializar streaming gratuito: $e');
       _loadStreamingCatalog();
     } finally {
+      _recomputeAll();
       _isLoading = false;
+      notifyListeners();
+    }
+
+  }
+  /// Recarrega os metadados do catálogo público Pluto; reprodução segue no site.
+  Future<void> fetchCatalogFromWeb({bool forceRefresh = false}) async {
+    if (_isRefreshing) return;
+    if (!forceRefresh &&
+        _lastRefreshTime != null &&
+        DateTime.now().difference(_lastRefreshTime!) <
+            const Duration(minutes: 15)) {
+      return;
+    }
+    _isRefreshing = true;
+    notifyListeners();
+    try {
+      final client = http.Client();
+      try {
+        final fetched = await _extractPlutoTvVod(client);
+        final seenIds = <String>{};
+        final updated = fetched
+            .where(_isOnDemandItem)
+            .where((item) => seenIds.add(item.id))
+            .map((item) => item.copyWith(
+                  isFavorite: _favoriteIds.contains(item.id),
+                ))
+            .toList();
+        if (updated.isEmpty) return;
+
+        _catalog = updated;
+        _recomputeAll();
+        _lastRefreshTime = DateTime.now();
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(
+          _keyCatalogCache,
+          jsonEncode(_catalog.map((item) => item.toJson()).toList()),
+        );
+        await prefs.setInt(
+          _keyCatalogUpdatedAt,
+          _lastRefreshTime!.millisecondsSinceEpoch,
+        );
+      } finally {
+        client.close();
+      }
+    } catch (error) {
+      debugPrint('Erro ao carregar catálogo Pluto TV: $error');
+    } finally {
+      _isRefreshing = false;
       notifyListeners();
     }
   }
 
+  Future<List<FreeStreamingModel>> _extractPlutoTvVod(
+    http.Client client,
+  ) async {
+    final firstPage = await _fetchPlutoVodPage(client, 1);
+    if (firstPage == null) return const [];
+    final pages = <Map<String, dynamic>>[firstPage];
+    final totalPages = (firstPage['totalPages'] as num?)?.toInt() ?? 1;
+
+    var nextPage = 2;
+    while (nextPage <= totalPages) {
+      final pageNumbers = <int>[];
+      for (var count = 0; count < 4 && nextPage <= totalPages; count++) {
+        pageNumbers.add(nextPage++);
+      }
+      final batch = await Future.wait(
+        pageNumbers.map((page) => _fetchPlutoVodPage(client, page)),
+      );
+      pages.addAll(batch.whereType<Map<String, dynamic>>());
+    }
+
+    final items = <FreeStreamingModel>[];
+    final seenIds = <String>{};
+    for (final page in pages) {
+      for (final category in (page['categories'] as List? ?? const [])) {
+        if (category is! Map) continue;
+        final categoryName = category['name']?.toString() ?? 'Cinema';
+        for (final entry in (category['items'] as List? ?? const [])) {
+          if (entry is! Map) continue;
+          final id = entry['_id']?.toString() ?? '';
+          final title = entry['name']?.toString() ?? '';
+          if (id.isEmpty || title.isEmpty || !seenIds.add(id)) continue;
+
+          final isSeries = entry['type']?.toString().toLowerCase() == 'series';
+          final covers = entry['covers'];
+          final poster = covers is List && covers.isNotEmpty && covers.first is Map
+              ? (covers.first as Map)['url']?.toString()
+              : (entry['featuredImage'] is Map
+                  ? entry['featuredImage']['path']?.toString()
+                  : null);
+          items.add(FreeStreamingModel(
+            id: 'pluto_vod_$id',
+            title: title,
+            type: isSeries ? StreamingType.series : StreamingType.movie,
+            provider: StreamProvider.plutoTv,
+            streamUrl: PlutoWebsiteLauncher.vodUrl(id, isSeries: isSeries),
+            posterUrl: poster,
+            genre: entry['genre']?.toString() ?? categoryName,
+            releaseYear: (entry['year'] as num?)?.toInt() ??
+                (entry['releaseYear'] as num?)?.toInt() ?? 0,
+            duration: Duration(
+              milliseconds: (entry['duration'] as num?)?.toInt() ?? 0,
+            ),
+            synopsis: entry['description']?.toString() ??
+                entry['summary']?.toString() ?? '',
+          ));
+        }
+      }
+    }
+    return items;
+  }
+
+  Future<Map<String, dynamic>?> _fetchPlutoVodPage(
+    http.Client client,
+    int page,
+  ) async {
+    try {
+      final response = await StreamCatalogHttpClient.get(
+        client,
+        Uri.parse(
+          'https://api.pluto.tv/v3/vod/categories'
+          '?includeItems=true&deviceType=web&page=$page',
+        ),
+        accept: 'application/json',
+      );
+      if (response.statusCode != 200) return null;
+      final decoded = jsonDecode(response.body);
+      return decoded is Map ? Map<String, dynamic>.from(decoded) : null;
+    } catch (error) {
+      debugPrint('Falha ao consultar catálogo Pluto, página $page: $error');
+      return null;
+    }
+  }
+
   void setSearchQuery(String query) {
+    if (_searchQuery == query) return;
     _searchQuery = query;
+    _recomputeFiltered();
     notifyListeners();
   }
 
   void setSelectedType(StreamingType? type) {
+    if (_selectedType == type) return;
     _selectedType = type;
+    _recomputeFiltered();
     notifyListeners();
   }
 
   void setSelectedProvider(StreamProvider? provider) {
+    if (_selectedProvider == provider) return;
     _selectedProvider = provider;
+    _recomputeFiltered();
     notifyListeners();
   }
 
   void setSelectedGenre(String genre) {
+    if (_selectedGenre == genre) return;
     _selectedGenre = genre;
+    _recomputeFiltered();
     notifyListeners();
   }
 
@@ -117,6 +407,7 @@ class FreeStreamingController extends ChangeNotifier {
         _favoriteIds.remove(id);
       }
 
+      _recomputeAll();
       notifyListeners();
       try {
         final prefs = await SharedPreferences.getInstance();
@@ -125,414 +416,40 @@ class FreeStreamingController extends ChangeNotifier {
     }
   }
 
+  /// Builds a basic episode only for non-Pluto providers that already expose a
+  /// public stream URL. Pluto TV series are played on the official website.
+  Future<FreeStreamingModel> ensureEpisodes(FreeStreamingModel item) {
+    if (!item.isSeries ||
+        item.episodes.isNotEmpty ||
+        item.provider == StreamProvider.plutoTv ||
+        item.streamUrl.isEmpty) {
+      return Future.value(item);
+    }
+    final updated = item.copyWith(episodes: [
+      FreeEpisodeModel(
+        id: '${item.id}_s1e1',
+        episodeNumber: 1,
+        title: item.title,
+        streamUrl: item.streamUrl,
+        duration: item.duration,
+        synopsis: item.synopsis,
+      ),
+    ]);
+    updateItem(updated);
+    return Future.value(updated);
+  }
+
   void updateItem(FreeStreamingModel updated) {
     final idx = _catalog.indexWhere((item) => item.id == updated.id);
     if (idx != -1) {
       _catalog[idx] = updated;
+      _recomputeAll();
       notifyListeners();
     }
   }
 
   void _loadStreamingCatalog() {
-    final defaultCatalog = [
-      // === FILMES: RUNTIME TV ===
-      const FreeStreamingModel(
-        id: 'runtime_mov_1',
-        title: 'Sobrevivente do Espaço',
-        type: StreamingType.movie,
-        provider: StreamProvider.runtimeTv,
-        streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3058',
-        posterUrl: 'https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg',
-        genre: 'Ficção Científica',
-        releaseYear: 2022,
-        duration: Duration(hours: 1, minutes: 48),
-        synopsis: 'Um astronauta fica à deriva após sua nave colidir com destroços e precisa lutar contra o tempo para retornar à Terra.',
-      ),
-      const FreeStreamingModel(
-        id: 'runtime_mov_2',
-        title: 'Conspiração em Nova York',
-        type: StreamingType.movie,
-        provider: StreamProvider.runtimeTv,
-        streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3054',
-        posterUrl: 'https://image.tmdb.org/t/p/w500/edv5CZvWj09upOsy2Y6IwDhK8bt.jpg',
-        genre: 'Suspense',
-        releaseYear: 2021,
-        duration: Duration(hours: 1, minutes: 35),
-        synopsis: 'Um jornalista investigativo descobre segredos sombrios envolvendo altas patentes financeiras de Wall Street.',
-      ),
-      const FreeStreamingModel(
-        id: 'runtime_mov_3',
-        title: 'Alvo Duplo',
-        type: StreamingType.movie,
-        provider: StreamProvider.runtimeTv,
-        streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=2152',
-        posterUrl: 'https://image.tmdb.org/t/p/w500/qJ2tW6WMUDux911r6m7haRef0WH.jpg',
-        genre: 'Ação',
-        releaseYear: 2023,
-        duration: Duration(hours: 1, minutes: 52),
-        synopsis: 'Dois agentes rivais são forçados a cooperar para desmantelar um cartel internacional com armas de alta tecnologia.',
-      ),
-
-      // === FILMES: PLUTO TV ===
-      const FreeStreamingModel(
-        id: 'pluto_mov_1',
-        title: 'A Noite dos Mortos-Vivos',
-        type: StreamingType.movie,
-        provider: StreamProvider.plutoTv,
-        streamUrl: 'https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/5f1b6016ff7b2b00078b43a2/master.m3u8?advertisingId=&appName=web&appVersion=unknown&deviceType=web',
-        posterUrl: 'https://image.tmdb.org/t/p/w500/pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK.jpg',
-        genre: 'Terror',
-        releaseYear: 2020,
-        duration: Duration(hours: 1, minutes: 36),
-        synopsis: 'Um grupo de estranhos se abriga em uma fazenda isolada quando os mortos misteriosamente começam a voltar à vida.',
-      ),
-      const FreeStreamingModel(
-        id: 'pluto_mov_2',
-        title: 'Operação Resgate Noturno',
-        type: StreamingType.movie,
-        provider: StreamProvider.plutoTv,
-        streamUrl: 'https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/5f1b5eaaff7b2b00078b4393/master.m3u8?advertisingId=&appName=web&appVersion=unknown&deviceType=web',
-        posterUrl: 'https://image.tmdb.org/t/p/w500/f89U3ADr1oiB1s9GkdPOEpXUk5H.jpg',
-        genre: 'Ação',
-        releaseYear: 2022,
-        duration: Duration(hours: 1, minutes: 44),
-        synopsis: 'Uma equipe de elite invade uma fortaleza nas montanhas para salvar reféns de uma organização secreta.',
-      ),
-      const FreeStreamingModel(
-        id: 'pluto_mov_3',
-        title: 'O Grande Golpe de Mestre',
-        type: StreamingType.movie,
-        provider: StreamProvider.plutoTv,
-        streamUrl: 'https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/5f1b5f78ff7b2b00078b439c/master.m3u8?advertisingId=&appName=web&appVersion=unknown&deviceType=web',
-        posterUrl: 'https://image.tmdb.org/t/p/w500/d5NXSklXo0qyIYkgV94XAgMIckC.jpg',
-        genre: 'Comédia',
-        releaseYear: 2021,
-        duration: Duration(hours: 1, minutes: 40),
-        synopsis: 'Trapaceiros desastrados tentam executar o roubo do século em um cassino de Las Vegas, mas nada sai como planejado.',
-      ),
-
-      // === FILMES: PLEX TV ===
-      const FreeStreamingModel(
-        id: 'plex_mov_1',
-        title: 'A Cidade Perdida de Z',
-        type: StreamingType.movie,
-        provider: StreamProvider.plexTv,
-        streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=2152',
-        posterUrl: 'https://image.tmdb.org/t/p/w500/3bhkrj58Vtu7enYsRolD1fZdja1.jpg',
-        genre: 'Aventura',
-        releaseYear: 2023,
-        duration: Duration(hours: 2, minutes: 12),
-        synopsis: 'Exploradores desbravam a Floresta Amazônica em busca de uma civilização antiga esquecida pelo tempo.',
-      ),
-      const FreeStreamingModel(
-        id: 'plex_mov_2',
-        title: 'Perseguição Implacável',
-        type: StreamingType.movie,
-        provider: StreamProvider.plexTv,
-        streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3058',
-        posterUrl: 'https://image.tmdb.org/t/p/w500/74xTEgt7R36Fpooo50r9T25onhq.jpg',
-        genre: 'Suspense',
-        releaseYear: 2022,
-        duration: Duration(hours: 1, minutes: 42),
-        synopsis: 'Um ex-detetive foge de assassinos profissionais enquanto tenta provar sua inocência perante a lei.',
-      ),
-
-      // === FILMES: TUBI TV (Global FAST & VOD CDN - Sem restrição de VPN) ===
-      const FreeStreamingModel(
-        id: 'tubi_mov_1',
-        title: 'Tubi Original: Resgate Crítico',
-        type: StreamingType.movie,
-        provider: StreamProvider.tubiTv,
-        streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3058',
-        posterUrl: 'https://image.tmdb.org/t/p/w500/or06FN3Dka5tukK1e9sl16pB3iy.jpg',
-        genre: 'Ação',
-        releaseYear: 2023,
-        duration: Duration(hours: 1, minutes: 48),
-        synopsis: 'Uma unidade de operações táticas especiais é despachada para infiltrar uma fortaleza inimiga e resgatar reféns de alto valor em tempo recorde.',
-      ),
-      const FreeStreamingModel(
-        id: 'tubi_mov_2',
-        title: 'Tubi Cinema: Emboscada Fatal',
-        type: StreamingType.movie,
-        provider: StreamProvider.tubiTv,
-        streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=2152',
-        posterUrl: 'https://image.tmdb.org/t/p/w500/1wY4psJ5NVEhCuOYRO2j9BMHGAn.jpg',
-        genre: 'Suspense',
-        releaseYear: 2022,
-        duration: Duration(hours: 1, minutes: 42),
-        synopsis: 'Um ex-detetive da homicídios descobre uma rede de corrupção policial ao ser incriminado por um assassinato que não cometeu.',
-      ),
-      const FreeStreamingModel(
-        id: 'tubi_mov_3',
-        title: 'Tubi Horror: O Manicômio Sombrio',
-        type: StreamingType.movie,
-        provider: StreamProvider.tubiTv,
-        streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3054',
-        posterUrl: 'https://image.tmdb.org/t/p/w500/49WJfeN0moxb9IPfGn8AIqMGskD.jpg',
-        genre: 'Terror',
-        releaseYear: 2021,
-        duration: Duration(hours: 1, minutes: 36),
-        synopsis: 'Um grupo de estudantes de parapsicologia passa a noite em um hospital psiquiátrico abandonado e desperta presenças aterrorizantes.',
-      ),
-      const FreeStreamingModel(
-        id: 'tubi_mov_4',
-        title: 'Tubi Sci-Fi: Projeto Ômega',
-        type: StreamingType.movie,
-        provider: StreamProvider.tubiTv,
-        streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3058',
-        posterUrl: 'https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg',
-        genre: 'Ficção Científica',
-        releaseYear: 2023,
-        duration: Duration(hours: 2, minutes: 05),
-        synopsis: 'No ano de 2084, cientistas descobrem um sinal encriptado originado de uma lua de Júpiter que pode alterar o destino da humanidade.',
-      ),
-      const FreeStreamingModel(
-        id: 'tubi_mov_5',
-        title: 'Tubi Comédia: Golpistas em Férias',
-        type: StreamingType.movie,
-        provider: StreamProvider.tubiTv,
-        streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=6131',
-        posterUrl: 'https://image.tmdb.org/t/p/w500/d5NXSklXo0qyIYkgV94XAgMIckC.jpg',
-        genre: 'Comédia',
-        releaseYear: 2022,
-        duration: Duration(hours: 1, minutes: 34),
-        synopsis: 'Dois vigaristas atrapalhados fingem ser milionários em um resort caribenho para tentar dar o golpe perfeito.',
-      ),
-      const FreeStreamingModel(
-        id: 'tubi_mov_6',
-        title: 'Tubi Clássico: O Vingador das Sombras',
-        type: StreamingType.movie,
-        provider: StreamProvider.tubiTv,
-        streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3053',
-        posterUrl: 'https://image.tmdb.org/t/p/w500/74xTEgt7R36Fpooo50r9T25onhq.jpg',
-        genre: 'Clássico',
-        releaseYear: 2020,
-        duration: Duration(hours: 1, minutes: 40),
-        synopsis: 'Um vigilante mascarado protege os cidadãos oprimidos em uma cidade dominada por sindicatos do crime organizado.',
-      ),
-
-      // === SÉRIES: RUNTIME TV ===
-      const FreeStreamingModel(
-        id: 'runtime_ser_1',
-        title: 'Arquivo Sobrenatural',
-        type: StreamingType.series,
-        provider: StreamProvider.runtimeTv,
-        streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3434',
-        posterUrl: 'https://image.tmdb.org/t/p/w500/KoYWXbnYuS3b0GyQPkbuexlVK9.jpg',
-        genre: 'Suspense',
-        releaseYear: 2023,
-        synopsis: 'Investigadores documentam fenômenos paranormais inexplicáveis relatados em cidades pacatas.',
-        episodes: [
-          FreeEpisodeModel(
-            id: 'rt_s1_e1',
-            episodeNumber: 1,
-            title: 'A Casa da Colina Misteriosa',
-            streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3434',
-            duration: Duration(minutes: 48),
-            synopsis: 'A equipe investiga luzes misteriosas e ruídos estranhos em uma mansão abandonada.',
-          ),
-          FreeEpisodeModel(
-            id: 'rt_s1_e2',
-            episodeNumber: 2,
-            title: 'Sombra no Espelho',
-            streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3434',
-            duration: Duration(minutes: 45),
-            synopsis: 'Relatos de visões em um antigo museu despertam o interesse dos pesquisadores.',
-          ),
-          FreeEpisodeModel(
-            id: 'rt_s1_e3',
-            episodeNumber: 3,
-            title: 'O Chamado da Meia-Noite',
-            streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3434',
-            duration: Duration(minutes: 50),
-            synopsis: 'Uma transmissão de rádio dos anos 70 começa a ser retransmitida sem transmissor visível.',
-          ),
-        ],
-      ),
-      const FreeStreamingModel(
-        id: 'runtime_ser_2',
-        title: 'Cidade do Crime: Patrulha Noturna',
-        type: StreamingType.series,
-        provider: StreamProvider.runtimeTv,
-        streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3058',
-        posterUrl: 'https://image.tmdb.org/t/p/w500/ztkUQFLlC19CCMYHW9o1zWhJRNq.jpg',
-        genre: 'Ação',
-        releaseYear: 2022,
-        synopsis: 'A rotina intensa de policiais que patrulham as ruas mais perigosas da metrópole.',
-        episodes: [
-          FreeEpisodeModel(
-            id: 'rt_s2_e1',
-            episodeNumber: 1,
-            title: 'Código Vermelho',
-            streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3058',
-            duration: Duration(minutes: 42),
-            synopsis: 'Uma perseguição em alta velocidade bloqueia a principal avenida da capital.',
-          ),
-          FreeEpisodeModel(
-            id: 'rt_s2_e2',
-            episodeNumber: 2,
-            title: 'Na Linha de Fogo',
-            streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3058',
-            duration: Duration(minutes: 44),
-            synopsis: 'Os agentes cercam um depósito de carga roubada na zona portuária.',
-          ),
-        ],
-      ),
-
-      // === SÉRIES: PLUTO TV ===
-      const FreeStreamingModel(
-        id: 'pluto_ser_1',
-        title: 'Viagem ao Desconhecido',
-        type: StreamingType.series,
-        provider: StreamProvider.plutoTv,
-        streamUrl: 'https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/5f1b6239ff7b2b00078b43b6/master.m3u8?advertisingId=&appName=web&appVersion=unknown&deviceType=web',
-        posterUrl: 'https://image.tmdb.org/t/p/w500/49WJfeN0moxb9IPfGn8AIqMGskD.jpg',
-        genre: 'Ficção Científica',
-        releaseYear: 2023,
-        synopsis: 'Cientistas abrem um portal para uma dimensão paralela e descobrem formas de vida inteligentes.',
-        episodes: [
-          FreeEpisodeModel(
-            id: 'pl_s1_e1',
-            episodeNumber: 1,
-            title: 'A Fenda Quântica',
-            streamUrl: 'https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/5f1b6239ff7b2b00078b43b6/master.m3u8?advertisingId=&appName=web&appVersion=unknown&deviceType=web',
-            duration: Duration(minutes: 52),
-            synopsis: 'O acelerador de partículas produz uma anomalia sem precedentes no laboratório.',
-          ),
-          FreeEpisodeModel(
-            id: 'pl_s1_e2',
-            episodeNumber: 2,
-            title: 'O Outro Lado',
-            streamUrl: 'https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/5f1b6239ff7b2b00078b43b6/master.m3u8?advertisingId=&appName=web&appVersion=unknown&deviceType=web',
-            duration: Duration(minutes: 50),
-            synopsis: 'A primeira sonda tripulada adentra o portal e envia sinais surpreendentes.',
-          ),
-        ],
-      ),
-
-      // === SÉRIES: PLEX TV ===
-      const FreeStreamingModel(
-        id: 'plex_ser_1',
-        title: 'Mistérios da História Antiga',
-        type: StreamingType.series,
-        provider: StreamProvider.plexTv,
-        streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=4647',
-        posterUrl: 'https://image.tmdb.org/t/p/w500/uKvVjHNqB5VmOrdxqAt2V7JMrRI.jpg',
-        genre: 'Aventura',
-        releaseYear: 2023,
-        synopsis: 'Documentários fascinantes sobre civilizações perdidas, pirâmides e monumentos megalíticos.',
-        episodes: [
-          FreeEpisodeModel(
-            id: 'px_s1_e1',
-            episodeNumber: 1,
-            title: 'As Tumbas Esquecidas do Egito',
-            streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=4647',
-            duration: Duration(minutes: 55),
-            synopsis: 'Arqueólogos usam tecnologia de radar para mapear passagens secretas no Vale dos Reis.',
-          ),
-        ],
-      ),
-
-      // === SÉRIES: TUBI TV (Global FAST & VOD CDN - Sem restrição de VPN) ===
-      const FreeStreamingModel(
-        id: 'tubi_ser_1',
-        title: 'Tubi Séries: Arquivos Secretos do Crime',
-        type: StreamingType.series,
-        provider: StreamProvider.tubiTv,
-        streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3434',
-        posterUrl: 'https://image.tmdb.org/t/p/w500/ztkUQFLlC19CCMYHW9o1zWhJRNq.jpg',
-        genre: 'Suspense',
-        releaseYear: 2023,
-        synopsis: 'Série documental policial investigando os crimes mais intrigantes, misteriosos e complexos já registrados.',
-        episodes: [
-          FreeEpisodeModel(
-            id: 'tb_s1_e1',
-            episodeNumber: 1,
-            title: 'O Enigma do Cofre Noturno',
-            streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3434',
-            duration: Duration(minutes: 48),
-            synopsis: 'Investigadores reconstituem o roubo milionário a um banco de segurança máxima sem disparar alarmes.',
-          ),
-          FreeEpisodeModel(
-            id: 'tb_s1_e2',
-            episodeNumber: 2,
-            title: 'Pegadas na Neve',
-            streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3434',
-            duration: Duration(minutes: 50),
-            synopsis: 'Um desaparecimento em uma estação de esqui isolada revela segredos de família mantidos por décadas.',
-          ),
-          FreeEpisodeModel(
-            id: 'tb_s1_e3',
-            episodeNumber: 3,
-            title: 'O Falso Testemunho',
-            streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3434',
-            duration: Duration(minutes: 46),
-            synopsis: 'Peritos forenses utilizam nova tecnologia balística para reexaminar um caso arquivado há vinte anos.',
-          ),
-        ],
-      ),
-      const FreeStreamingModel(
-        id: 'tubi_ser_2',
-        title: 'Tubi Séries: Força Tática 911',
-        type: StreamingType.series,
-        provider: StreamProvider.tubiTv,
-        streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3058',
-        posterUrl: 'https://image.tmdb.org/t/p/w500/uKvVjHNqB5VmOrdxqAt2V7JMrRI.jpg',
-        genre: 'Ação',
-        releaseYear: 2022,
-        synopsis: 'Acompanhe as operações intensas e arriscadas de socorristas, policiais e negociadores de crises extremas.',
-        episodes: [
-          FreeEpisodeModel(
-            id: 'tb_s2_e1',
-            episodeNumber: 1,
-            title: 'Chamado de Emergência: Alerta Máximo',
-            streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3058',
-            duration: Duration(minutes: 44),
-            synopsis: 'Uma perseguição intensa paralisa a rodovia interestadual após um assalto com reféns.',
-          ),
-          FreeEpisodeModel(
-            id: 'tb_s2_e2',
-            episodeNumber: 2,
-            title: 'Sob Fogo Cruzado',
-            streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=3058',
-            duration: Duration(minutes: 43),
-            synopsis: 'A equipe de resgate entra em uma zona de contenção para salvar vítimas de um desmoronamento estrutural.',
-          ),
-        ],
-      ),
-      const FreeStreamingModel(
-        id: 'tubi_ser_3',
-        title: 'Tubi Séries: Enigmas da Terra e do Cosmos',
-        type: StreamingType.series,
-        provider: StreamProvider.tubiTv,
-        streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=4647',
-        posterUrl: 'https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg',
-        genre: 'Ficção Científica',
-        releaseYear: 2023,
-        synopsis: 'Explorando fenômenos astronômicos impressionantes, buracos negros e mistérios não explicados do planeta Terra.',
-        episodes: [
-          FreeEpisodeModel(
-            id: 'tb_s3_e1',
-            episodeNumber: 1,
-            title: 'Além do Cinturão de Asteroides',
-            streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=4647',
-            duration: Duration(minutes: 52),
-            synopsis: 'Sondas espaciais avançadas registram imagens espetaculares de luas oceânicas geladas.',
-          ),
-          FreeEpisodeModel(
-            id: 'tb_s3_e2',
-            episodeNumber: 2,
-            title: 'As Profundezas dos Oceanos',
-            streamUrl: 'https://stream.ads.ottera.tv/playlist.m3u8?network_id=4647',
-            duration: Duration(minutes: 54),
-            synopsis: 'Submersíveis exploram fossas abissais e encontram ecossistemas que desafiam as leis biológicas.',
-          ),
-        ],
-      ),
-    ];
-
-    _catalog = defaultCatalog.map((item) {
-      return item.copyWith(isFavorite: _favoriteIds.contains(item.id));
-    }).toList();
+    _catalog = [];
+    _recomputeAll();
   }
 }

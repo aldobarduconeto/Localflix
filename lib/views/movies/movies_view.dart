@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../controllers/media_library_controller.dart';
 import '../../controllers/video_player_controller_service.dart';
 import '../../widgets/media_card.dart';
+import '../../widgets/app_empty_state.dart';
+import '../library/import_media_view.dart';
 import 'movie_detail_view.dart';
 
 class MoviesView extends StatelessWidget {
@@ -22,23 +24,25 @@ class MoviesView extends StatelessWidget {
         final movies = libraryController.filteredMovies;
 
         if (movies.isEmpty) {
-          return const Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.movie_filter_outlined, size: 70, color: Colors.white24),
-                SizedBox(height: 16),
-                Text(
-                  'Nenhum filme encontrado',
-                  style: TextStyle(fontSize: 18, color: Colors.white70, fontWeight: FontWeight.bold),
-                ),
-                SizedBox(height: 8),
-                Text(
-                  'Importe filmes em MP4 ou MKV para começar.',
-                  style: TextStyle(fontSize: 14, color: Colors.white38),
-                ),
-              ],
-            ),
+          final hasMovies = libraryController.movies.isNotEmpty;
+          return AppEmptyState(
+            icon: Icons.movie_filter_outlined,
+            title: hasMovies ? 'Nenhum filme corresponde à busca' : 'Nenhum filme cadastrado',
+            message: hasMovies
+                ? 'Tente outro termo para encontrar um filme.'
+                : 'Importe seus arquivos de vídeo para começar sua biblioteca.',
+            action: hasMovies
+                ? null
+                : ElevatedButton.icon(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ImportMediaView(libraryController: libraryController),
+                      ),
+                    ),
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text('Importar filmes'),
+                  ),
           );
         }
 
@@ -66,7 +70,9 @@ class MoviesView extends StatelessWidget {
               return MediaCard(
                 width: double.infinity,
                 title: movie.title,
-                subtitle: '${movie.releaseYear} • ${movie.genre}',
+                subtitle: movie.releaseYear > 0
+                    ? '${movie.releaseYear} • ${movie.genre}'
+                    : movie.genre,
                 tag: movie.genre,
                 posterUrl: movie.thumbnailPath,
                 progress: movie.progress,

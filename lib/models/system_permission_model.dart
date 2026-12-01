@@ -13,6 +13,7 @@ class SystemPermissionItem {
   final IconData icon;
   final bool isGranted;
   final bool isPermanentlyDenied;
+  final bool isRequestable;
 
   const SystemPermissionItem({
     required this.type,
@@ -21,11 +22,13 @@ class SystemPermissionItem {
     required this.icon,
     required this.isGranted,
     this.isPermanentlyDenied = false,
+    this.isRequestable = true,
   });
 
   SystemPermissionItem copyWith({
     bool? isGranted,
     bool? isPermanentlyDenied,
+    bool? isRequestable,
   }) {
     return SystemPermissionItem(
       type: type,
@@ -34,6 +37,7 @@ class SystemPermissionItem {
       icon: icon,
       isGranted: isGranted ?? this.isGranted,
       isPermanentlyDenied: isPermanentlyDenied ?? this.isPermanentlyDenied,
+      isRequestable: isRequestable ?? this.isRequestable,
     );
   }
 }

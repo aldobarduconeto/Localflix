@@ -144,6 +144,7 @@ class SeriesModel {
     this.isFavorite = false,
   });
 
+  int get seasonsCount => seasons.length;
   int get totalEpisodes => seasons.fold(0, (sum, season) => sum + season.episodes.length);
   List<EpisodeModel> get allEpisodes => seasons.expand((s) => s.episodes).toList();
   List<EpisodeModel> get episodes => allEpisodes;

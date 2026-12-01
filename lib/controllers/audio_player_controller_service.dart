@@ -49,6 +49,7 @@ class AudioPlayerControllerService extends ChangeNotifier {
   List<UserPlaylistModel> get userPlaylists => List.unmodifiable(_userPlaylists);
 
   // --- CONTROLE DE FILA (QUEUE) ---
+
   void addToQueue(SongModel song) {
     _queue.add(song);
     notifyListeners();
@@ -220,6 +221,8 @@ class AudioPlayerControllerService extends ChangeNotifier {
     _currentIndex = 0;
     await _playCurrent();
   }
+
+  Future<void> playSong(SongModel song) => playSingleSong(song);
 
   Future<void> _playCurrent() async {
     final song = currentSong;

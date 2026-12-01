@@ -4,6 +4,8 @@ import '../../controllers/media_library_controller.dart';
 import '../../controllers/online_music_controller.dart';
 import '../../utils/formatters.dart';
 import '../../utils/theme.dart';
+import '../../widgets/app_empty_state.dart';
+import '../library/import_media_view.dart';
 import 'online_music_search_view.dart';
 import 'playlists_view.dart';
 
@@ -68,11 +70,11 @@ class _MusicViewState extends State<MusicView> with SingleTickerProviderStateMix
             child: TabBar(
               controller: _tabController,
               indicator: BoxDecoration(
-                color: const Color(0xFF0A84FF),
+                color: AppTheme.primaryRed,
                 borderRadius: BorderRadius.circular(8),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF0A84FF).withValues(alpha: 0.3),
+                    color: AppTheme.primaryRed.withValues(alpha: 0.3),
                     blurRadius: 6,
                     offset: const Offset(0, 2),
                   ),
@@ -137,23 +139,25 @@ class _MusicViewState extends State<MusicView> with SingleTickerProviderStateMix
         final songs = widget.libraryController.filteredSongs;
 
         if (songs.isEmpty) {
-          return const Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.music_off_outlined, size: 70, color: Colors.white24),
-                SizedBox(height: 16),
-                Text(
-                  'Nenhuma música local encontrada',
-                  style: TextStyle(fontSize: 18, color: Colors.white70, fontWeight: FontWeight.bold),
-                ),
-                SizedBox(height: 8),
-                Text(
-                  'Importe arquivos MP3, FLAC ou WAV pelo botão (+).',
-                  style: TextStyle(fontSize: 14, color: Colors.white38),
-                ),
-              ],
-            ),
+          final hasSongs = widget.libraryController.songs.isNotEmpty;
+          return AppEmptyState(
+            icon: Icons.music_off_outlined,
+            title: hasSongs ? 'Nenhuma música corresponde à busca' : 'Nenhuma música local encontrada',
+            message: hasSongs
+                ? 'Tente outro termo para encontrar uma música.'
+                : 'Importe arquivos MP3, FLAC ou WAV para montar sua biblioteca.',
+            action: hasSongs
+                ? null
+                : ElevatedButton.icon(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ImportMediaView(libraryController: widget.libraryController),
+                      ),
+                    ),
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text('Importar músicas'),
+                  ),
           );
         }
 

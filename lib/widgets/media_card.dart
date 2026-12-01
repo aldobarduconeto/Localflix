@@ -42,10 +42,6 @@ class MediaCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppTheme.cardBackground,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.08),
-              width: 1,
-            ),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.45),
@@ -77,11 +73,13 @@ class MediaCard extends StatelessWidget {
                               ? Image.network(
                                   posterUrl!,
                                   fit: BoxFit.cover,
+                                  cacheWidth: 320,
                                   errorBuilder: (_, __, ___) => _buildPlaceholder(),
                                 )
                               : Image.file(
                                   File(posterUrl!),
                                   fit: BoxFit.cover,
+                                  cacheWidth: 320,
                                   errorBuilder: (_, __, ___) => _buildPlaceholder(),
                                 ))
                           : _buildPlaceholder(),
@@ -144,10 +142,6 @@ class MediaCard extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: Colors.black.withValues(alpha: 0.55),
                           shape: BoxShape.circle,
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.25),
-                            width: 1,
-                          ),
                         ),
                         child: const Icon(
                           Icons.play_arrow_rounded,

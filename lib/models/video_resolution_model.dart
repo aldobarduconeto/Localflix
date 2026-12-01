@@ -8,7 +8,7 @@ enum VideoResolution {
   String get label {
     switch (this) {
       case VideoResolution.auto:
-        return 'Automática (Recomendado)';
+        return 'Maior disponível (Recomendado)';
       case VideoResolution.fhd1080p:
         return '1080p Full HD';
       case VideoResolution.hd720p:
@@ -23,7 +23,7 @@ enum VideoResolution {
   String get shortLabel {
     switch (this) {
       case VideoResolution.auto:
-        return 'AUTO';
+        return 'MAX';
       case VideoResolution.fhd1080p:
         return '1080p';
       case VideoResolution.hd720p:
@@ -38,7 +38,7 @@ enum VideoResolution {
   String get description {
     switch (this) {
       case VideoResolution.auto:
-        return 'Qualidade dinâmica adaptável à velocidade da sua rede';
+        return 'Usa a maior resolução disponível no stream';
       case VideoResolution.fhd1080p:
         return 'Melhor fidelidade visual • ~6.0 Mbps';
       case VideoResolution.hd720p:
@@ -65,7 +65,7 @@ enum VideoResolution {
     }
   }
 
-  /// Constrói a URL do stream com base na resolução selecionada (caso o CDN suporte parâmetros de qualidade ou variantes)
+  /// Atualiza controles de qualidade já expostos pela URL, sem inventar parâmetros.
   String applyToStreamUrl(String originalUrl) {
     if (this == VideoResolution.auto || originalUrl.isEmpty) {
       return originalUrl;
@@ -74,10 +74,29 @@ enum VideoResolution {
     try {
       final uri = Uri.parse(originalUrl);
       final queryParams = Map<String, String>.from(uri.queryParameters);
-      
-      // Adiciona parâmetro de resolução para CDNs que aceitam query string de qualidade
-      queryParams['resolution'] = '${height}p';
-      queryParams['quality'] = shortLabel.toLowerCase();
+      final normalizedKeys = queryParams.keys.map((key) => key.toLowerCase()).toSet();
+      final hasSignature = normalizedKeys.any(
+        (key) =>
+            key == 'signature' ||
+            key == 'sig' ||
+            key == 'token' ||
+            key == 'auth_key' ||
+            key == 'hdnea' ||
+            key.startsWith('x-amz-'),
+      );
+      if (hasSignature) return originalUrl;
+
+      if (normalizedKeys.contains('resolution')) {
+        final key = queryParams.keys.firstWhere((key) => key.toLowerCase() == 'resolution');
+        queryParams[key] = '${height}p';
+      }
+      if (normalizedKeys.contains('quality')) {
+        final key = queryParams.keys.firstWhere((key) => key.toLowerCase() == 'quality');
+        queryParams[key] = shortLabel.toLowerCase();
+      }
+      if (!normalizedKeys.contains('resolution') && !normalizedKeys.contains('quality')) {
+        return originalUrl;
+      }
 
       return uri.replace(queryParameters: queryParams).toString();
     } catch (_) {

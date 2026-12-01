@@ -137,10 +137,9 @@ class MovieDetailView extends StatelessWidget {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      _buildBadge('${movie.releaseYear}'),
+                      if (movie.releaseYear > 0) _buildBadge('${movie.releaseYear}'),
                       _buildBadge(AppFormatters.formatDuration(movie.duration)),
                       _buildBadge(movie.genre, isAccent: true),
-                      _buildBadge('HD 1080P'),
                     ],
                   ),
                   const SizedBox(height: 22),

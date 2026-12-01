@@ -1,7 +1,7 @@
 # 🎬 LocalFlix - Hub Multimídia Inteligente & Streaming
 
 > **O ecossistema multimídia definitivo desenvolvido 100% em Flutter & Dart sob arquitetura MVC estrita.**  
-> Reproduza sua biblioteca local de filmes, séries e músicas, assista a canais ao vivo (Live TV FAST) e catálogos gratuitos de Pluto TV, Runtime e Plex sem necessidade de login, busque músicas e playlists abertas no Spotify e controle tudo na sua TV com Gamepads e D-Pad.
+> Reproduza sua biblioteca local de filmes, séries e músicas, assista a canais ao vivo de Pluto TV, Runtime e Plex, explore o catálogo on-demand da Pluto TV, busque músicas e playlists abertas no Spotify e controle tudo na sua TV com Gamepads e D-Pad.
 
 ---
 
@@ -16,10 +16,9 @@
    - [Streaming & Busca de Músicas do Spotify](#4-spotify-online-busca--reprodução-gratuita)
    - [Player de Vídeo Moderno & Clean](#5-player-de-vídeo-moderno--clean)
    - [Aceleração por GPU & Buffer de Rede Ultra](#6-aceleração-por-gpu--buffer-de-rede-ultra)
-   - [Integração Completa com TMDB](#7-the-movie-database-tmdb--capas-oficiais)
-   - [Android TV, Controles Remotos & Gamepads](#8-suporte-a-android-tv-d-pad--gamepads)
-   - [Atualizações Automáticas via GitHub Releases](#9-in-app-auto-update-github-releases)
-   - [Permissões do Sistema Operacional](#10-gerenciamento-de-permissões-do-sistema)
+   - [Android TV, Controles Remotos & Gamepads](#7-suporte-a-android-tv-d-pad--gamepads)
+   - [Atualizações Automáticas via GitHub Releases](#8-in-app-auto-update-github-releases)
+   - [Permissões do Sistema Operacional](#9-gerenciamento-de-permissões-do-sistema)
 4. [Central de Configurações](#-central-de-configurações)
 5. [CI/CD GitHub Actions & Multiplataforma](#-cicd-github-actions--distribuição-multiplataforma)
 6. [Instalador Windows com Inno Setup](#-instalador-windows-inno-setup)
@@ -64,7 +63,6 @@ lib/
 │   ├── series_model.dart                 # Séries, Temporadas e Episódios locais
 │   ├── subtitle_model.dart               # Legendas (.SRT/.VTT) e offset de sincronização
 │   ├── system_permission_model.dart      # Permissões do sistema operacional e pastas
-│   ├── tmdb_media_model.dart             # Metadados e pôsteres oficiais do TMDB
 │   └── video_resolution_model.dart       # Resoluções (Auto, 1080p, 720p, 480p, 360p)
 │
 ├── controllers/                          # [CONTROLLER] Gerenciamento de estado reativo e regras
@@ -82,7 +80,6 @@ lib/
 │   ├── sleep_timer_controller.dart       # Temporizador de sono para auto-pausa
 │   ├── stats_history_controller.dart     # Histórico de reprodução e métricas de consumo
 │   ├── subtitle_controller.dart          # Parser, sincronizador e seletor de legendas
-│   ├── tmdb_controller.dart              # Higienização de títulos, busca e cache TMDB
 │   └── video_player_controller_service.dart # Player de vídeo, aceleração GPU e Buffer Ultra
 │
 ├── views/                                # [VIEW] Telas e componentes visuais desacoplados
@@ -144,13 +141,13 @@ lib/
 - **Histórico & Estatísticas:** Acompanhamento do tempo total assistido/ouvido, itens concluídos e registros diários.
 
 ### 2. Live TV FAST (Canais ao Vivo sem Login)
-- **Canais Gratuitos:** Sintonização direta de dezenas de canais lineares de **Pluto TV**, **Runtime TV** e **Plex Live**.
+- **Canais Gratuitos:** Sintonização de canais lineares da **Pluto TV**, **Runtime TV**, **Plex Live** e feeds públicos M3U; canais ficam somente nesta aba.
 - **Categorização Temática:** Filmes, Séries, Notícias, Anime, Desenhos, Retrô, Curiosidades e Estilo de Vida.
 - **Guia Eletrônico (EPG):** Exibição da atração atual, barra de progresso do programa no ar e próxima atração.
 - **Comutação Rápida:** Troca instantânea de canal no player sem travamentos ou tela preta.
 
 ### 3. Catálogo On-Demand Gratuito (Filmes & Séries)
-- **Filmes e Séries Completos:** Acesso a obras de domínio público, produções independentes e catálogos gratuitos licenciados de Pluto TV, Runtime e Plex.
+- **Pluto TV On-Demand:** Catálogo oficial de filmes e séries, separado dos canais lineares e com temporadas/episódios carregados sob demanda.
 - **Filtros Dinâmicos:** Filtre instantaneamente por gênero (Ação, Comédia, Suspense, Terror, Clássicos, Drama, Documentários).
 - **Player Dedicado:** Suporte a seleção de episódios de séries gratuitas com reprodução sequencial automática.
 
@@ -170,7 +167,8 @@ lib/
   - Arraste vertical à esquerda para controlar o brilho da tela.
   - Arraste vertical à direita para controlar o volume de áudio.
   - Toque duplo nas laterais para avançar (+10s) ou retroceder (-10s).
-- **Seletor de Resolução Dinâmico:** Alterne entre **Auto**, **1080p Full HD**, **720p HD**, **480p SD** e **360p** em transmissões HLS/VOD.
+- **Seletor de Resolução:** Todos os caminhos de reprodução remota passam pelo seletor. Em **Auto**, tenta a maior variante HLS disponível; nas opções fixas, tenta apenas variantes que não ultrapassam a resolução pedida. Se a fonte HLS não oferecer uma variante compatível ou não permitir verificá-la, o player informa a limitação em vez de reproduzir silenciosamente outra resolução. Outros formatos só podem obedecer à seleção quando o servidor oferece controle de qualidade na URL; o player não inventa parâmetros em URLs assinadas nem converte fontes de faixa única.
+- **Reprodução Resiliente:** Tenta cabeçalhos e URLs alternativas compatíveis antes de exibir o erro final de reprodução.
 - **Suporte a Legendas Externas:** Carregue arquivos `.srt` ou `.vtt`, com ajuste fino de sincronização de milissegundos e personalização de cor e tamanho da fonte.
 - **Marcadores de Cena (Bookmarks):** Salve pontos memoráveis do filme com comentários e acesse-os rapidamente por uma lista lateral.
 
@@ -183,13 +181,7 @@ lib/
   - Aceleração de tráfego de rede via headers de streaming de alta velocidade (`Connection: keep-alive`, `Accept-Encoding: identity`, `X-Buffer-Boost: unlimited`, `X-Max-Bitrate-Request: true`).
   - Satura a banda larga do usuário para manter cache local contínuo de vídeo, eliminando paradas de *buffering* em conteúdos 1080p FHD.
 
-### 7. The Movie Database (TMDB) & Capas Oficiais
-- **Busca e Higienização de Títulos:** Algoritmo que remove nomes de releases e codecs de arquivos locais (`x264`, `BluRay`, `1080p`, `WEB-DL`, etc.) para encontrar a correspondência exata no banco global do TMDB.
-- **Pôsteres em Alta Definição:** Download automático de capas oficiais, pôsteres em formatos `w342`, `w500` e originais, além de sinopse e ano de lançamento.
-- **Cache Local Inteligente:** Funciona mesmo sem conexão com a internet através do banco de capas previamente sincronizado.
-- **Chave de API Customizada:** Opção nas configurações para inserir e salvar sua própria chave v3 do TMDB com teste instantâneo de conexão.
-
-### 8. Suporte a Android TV, D-Pad & Gamepads
+### 7. Suporte a Android TV, D-Pad & Gamepads
 Projetado desde o primeiro dia com a filosofia **10-Foot UI** para salas de estar:
 - **Navegação Direcional (D-Pad):** Navegue fluidamente entre categorias, canais e filmes com o controle remoto convencional da TV.
 - **Auto-Scroll no Foco:** Ao navegar com o direcional, a tela rola suavemente para manter o elemento focado sempre visível e centralizado.
@@ -202,7 +194,7 @@ Projetado desde o primeiro dia com a filosofia **10-Foot UI** para salas de esta
   - `[L1]` / `[R1]`: Retroceder e avançar 10 segundos.
   - Direcionais `[↑]` / `[↓]`: Ajuste de volume.
 
-### 9. In-App Auto-Update (GitHub Releases)
+### 8. In-App Auto-Update (GitHub Releases)
 - **Checagem Automática:** Ao iniciar, o aplicativo consulta a API do GitHub Releases (`/repos/aldo/localflix/releases/latest`) para identificar novas versões.
 - **Comparação Semântica (SemVer):** Identifica se a tag remota é mais recente que a versão instalada.
 - **Download em Streaming:** Progresso percentual e velocidade em tempo real exibidos em diálogo com visual Glassmorphism.
@@ -211,12 +203,11 @@ Projetado desde o primeiro dia com a filosofia **10-Foot UI** para salas de esta
   - No **Android**, dispara a intent de instalação do `.apk`.
   - No **macOS/Linux**, abre o pacote ou exibe o atalho de atualização.
 
-### 10. Gerenciamento de Permissões do Sistema
-- Solicitação amigável e sob demanda de permissões essenciais:
-  - Armazenamento e Leitura de Arquivos de Vídeo (`READ_MEDIA_VIDEO`).
-  - Leitura de Arquivos de Áudio (`READ_MEDIA_AUDIO`).
-  - Gerenciamento Amplo de Armazenamento (`MANAGE_EXTERNAL_STORAGE`).
-- Atalho direto para as Configurações do Sistema Operacional caso o usuário tenha marcado "Não perguntar novamente".
+### 9. Gerenciamento de Permissões do Sistema
+- A tela de boas-vindas explica os recursos do app, os acessos locais e quando há comunicação online. Os serviços online só são iniciados após a pessoa escolher **Entrar no LocalFlix**.
+- No Android, vídeo e áudio são solicitados separadamente quando a versão do sistema oferece permissões distintas; versões antigas podem usar uma permissão compartilhada para mídia. As solicitações só ocorrem ao tocar em **Solicitar**. Negá-las não bloqueia o app; a seleção individual continua disponível.
+- Nas demais plataformas, o acesso a arquivos é mediado pelos seletores nativos, sem solicitar acesso amplo ao disco. O app não solicita `MANAGE_EXTERNAL_STORAGE`.
+- Se uma permissão Android for bloqueada permanentemente, há um atalho para as Configurações do sistema; o estado é atualizado ao retornar ao app.
 
 ---
 
@@ -224,15 +215,14 @@ Projetado desde o primeiro dia com a filosofia **10-Foot UI** para salas de esta
 
 A tela de configurações reúne tudo em um painel unificado:
 1. **Cabeçalho LocalFlix:** Exibição da versão ativa (`v1.0.0`), status de conexão e identidade do app.
-2. **The Movie Database (TMDB):** Campo para inserção da Chave de API, botão de teste de conexão, botão de sincronização em lote e seletor de qualidade dos pôsteres.
-3. **Permissões do Sistema Operacional:** Diagnóstico em tempo real de cada permissão, com botão de "Solicitar Todas" ou concessão individual.
-4. **Pastas Monitoradas & Varredura:** Botão para seleção de pasta e monitoramento recursivo com importação automática para o catálogo.
-5. **Preferências de Vídeo & Streaming:** Seletor de resolução padrão, alternador de **Aceleração por GPU**, chave de **Buffer Ultra**, reprodução automática do próximo episódio e retenção de ponto de parada.
-6. **Áudio & Spotify:** Seleção de bitrate (320kbps vs. 128kbps) e normalização de volume.
-7. **Legendas & Acessibilidade:** Slider de tamanho de fonte (14px a 26px) com amostra ao vivo e seletor de cor.
-8. **Controles & Gamepads:** Tabela explicativa de todos os atalhos para controle remoto e manetes de jogos.
-9. **Atualizações do Aplicativo (GitHub Releases):** Card interativo informando a versão atual, status no GitHub, switch de verificação automática e botão de atualização manual com diálogo de instalação.
-10. **Cache & Dados:** Limpeza de arquivos temporários de capas e botão de redefinição segura do catálogo local.
+2. **Permissões do Sistema Operacional:** Diagnóstico em tempo real e solicitações individuais apenas para permissões oferecidas pela plataforma.
+3. **Pastas Monitoradas & Varredura:** Botão para seleção de pasta e monitoramento recursivo com importação automática para o catálogo.
+4. **Preferências de Vídeo & Streaming:** Seletor de resolução padrão, alternador de **Aceleração por GPU**, chave de **Buffer Ultra**, reprodução automática do próximo episódio e retenção de ponto de parada.
+5. **Áudio & Spotify:** Seleção de bitrate (320kbps vs. 128kbps) e normalização de volume.
+6. **Legendas & Acessibilidade:** Slider de tamanho de fonte (14px a 26px) com amostra ao vivo e seletor de cor.
+7. **Controles & Gamepads:** Tabela explicativa de todos os atalhos para controle remoto e manetes de jogos.
+8. **Atualizações do Aplicativo (GitHub Releases):** Card interativo informando a versão atual, status no GitHub, switch de verificação automática e botão de atualização manual com diálogo de instalação.
+9. **Cache & Dados:** Limpeza de arquivos temporários de capas e botão de redefinição segura do catálogo local.
 
 ---
 
@@ -339,10 +329,10 @@ O aplicativo conta com uma identidade visual cinematográfica moderna com o íco
   - `video_player` / `chewie`: Núcleo de decodificação e controle de vídeo.
   - `audioplayers`: Motor de áudio de alta performance para reprodução local e online.
 - **Rede & APIs:**
-  - `http`: Comunicação com GitHub Releases, TMDB API e streams de áudio/vídeo.
+  - `http`: Comunicação com GitHub Releases e streams de áudio/vídeo.
 - **Acesso ao Sistema de Arquivos & Permissões:**
   - `file_picker`: Seletor de diretórios e arquivos em todas as plataformas.
-  - `permission_handler`: Gerenciamento unificado de permissões no Android e iOS.
+  - `permission_handler`: Solicitação individual de permissões de mídia no Android.
   - `path_provider`: Localização segura de pastas temporárias, downloads e documentos.
   - `path`: Manipulação de caminhos de arquivos cross-platform.
 - **Persistência de Dados:**
@@ -356,6 +346,6 @@ O aplicativo conta com uma identidade visual cinematográfica moderna com o íco
 ## 📄 Licença e Créditos
 
 Este projeto é disponibilizado sob a licença **MIT**.
-- Metadados e imagens providos pela API comunitária do [The Movie Database (TMDB)](https://www.themoviedb.org/).
-- Conteúdos de Live TV e VOD operados publicamente sob modelos FAST por Pluto TV, Runtime TV e Plex.
+- Metadados e imagens de streaming vêm dos catálogos e feeds dos provedores integrados; arquivos locais usam seus próprios metadados.
+- Canais ao vivo vêm de feeds públicos; o catálogo VOD da Pluto TV é carregado separadamente pela API pública do provedor.
 - Curadoria de áudio integrada com as paradas públicas do Spotify.

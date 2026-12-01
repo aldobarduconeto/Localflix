@@ -4,6 +4,7 @@ import '../../controllers/media_library_controller.dart';
 import '../../models/music_model.dart';
 import '../../utils/formatters.dart';
 import '../../utils/theme.dart';
+import '../../widgets/app_empty_state.dart';
 
 class PlaylistDetailView extends StatelessWidget {
   final PlaylistModel playlist;
@@ -97,21 +98,14 @@ class PlaylistDetailView extends StatelessWidget {
               // Songs List
               Expanded(
                 child: songs.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(Icons.music_off_outlined, size: 50, color: Colors.white24),
-                            const SizedBox(height: 12),
-                            const Text('Nenhuma música nesta playlist', style: TextStyle(color: Colors.white60)),
-                            const SizedBox(height: 12),
-                            ElevatedButton.icon(
-                              style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primaryRed),
-                              icon: const Icon(Icons.add),
-                              label: const Text('Adicionar Músicas'),
-                              onPressed: () => _showAddSongsModal(context, currentPlaylist),
-                            ),
-                          ],
+                    ? AppEmptyState(
+                        icon: Icons.music_off_outlined,
+                        title: 'Nenhuma música nesta playlist',
+                        message: 'Adicione faixas para começar a ouvir.',
+                        action: ElevatedButton.icon(
+                          icon: const Icon(Icons.add),
+                          label: const Text('Adicionar músicas'),
+                          onPressed: () => _showAddSongsModal(context, currentPlaylist),
                         ),
                       )
                     : ListView.builder(

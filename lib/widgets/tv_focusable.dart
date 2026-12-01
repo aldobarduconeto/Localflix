@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import '../utils/theme.dart';
 
 /// Um widget adaptativo para todos os dispositivos que adiciona realce de foco
 /// cinematográfico (escala suave, borda brilhante e scroll automático)
@@ -107,7 +108,7 @@ class _TvFocusableState extends State<TvFocusable> {
   Widget build(BuildContext context) {
     final active = _isFocused || _isHovered;
     final radius = widget.borderRadius ?? BorderRadius.circular(12);
-    final glow = widget.glowColor ?? Colors.white.withValues(alpha: 0.28);
+    final glow = widget.glowColor ?? AppTheme.accentCyan;
 
     return Focus(
       focusNode: _focusNode,

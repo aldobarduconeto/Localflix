@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../controllers/live_tv_controller.dart';
 import '../../controllers/video_player_controller_service.dart';
 import '../../models/live_channel_model.dart';
+import '../../services/pluto_website_launcher.dart';
 import '../../utils/theme.dart';
+import '../../widgets/app_empty_state.dart';
 import '../../widgets/tv_focusable.dart';
 import '../player/local_video_player_view.dart';
 
@@ -53,11 +55,11 @@ class LiveTvView extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       _buildProviderFilterChip(
-                        label: 'Pluto TV',
-                        isSelected: selectedProvider == StreamProvider.plutoTv,
-                        color: AppTheme.primaryRed,
-                        icon: Icons.tv,
-                        onTap: () => liveController.setSelectedProvider(StreamProvider.plutoTv),
+                        label: 'TV Aberta',
+                        isSelected: selectedProvider == StreamProvider.openTv,
+                        color: const Color(0xFF00E676),
+                        icon: Icons.live_tv_rounded,
+                        onTap: () => liveController.setSelectedProvider(StreamProvider.openTv),
                       ),
                       const SizedBox(width: 8),
                       _buildProviderFilterChip(
@@ -66,6 +68,22 @@ class LiveTvView extends StatelessWidget {
                         color: AppTheme.accentCyan,
                         icon: Icons.play_arrow_rounded,
                         onTap: () => liveController.setSelectedProvider(StreamProvider.runtimeTv),
+                      ),
+                      const SizedBox(width: 8),
+                      _buildProviderFilterChip(
+                        label: 'FAST TV',
+                        isSelected: selectedProvider == StreamProvider.fastTv,
+                        color: AppTheme.primaryRed,
+                        icon: Icons.tv,
+                        onTap: () => liveController.setSelectedProvider(StreamProvider.fastTv),
+                      ),
+                      const SizedBox(width: 8),
+                      _buildProviderFilterChip(
+                        label: 'Pluto TV',
+                        isSelected: selectedProvider == StreamProvider.plutoTv,
+                        color: const Color(0xFFE50914),
+                        icon: Icons.ondemand_video_rounded,
+                        onTap: () => liveController.setSelectedProvider(StreamProvider.plutoTv),
                       ),
                       const SizedBox(width: 8),
                       _buildProviderFilterChip(
@@ -110,13 +128,13 @@ class LiveTvView extends StatelessWidget {
                           ),
                         ),
                         selected: isSelected,
-                        selectedColor: const Color(0xFF0A84FF).withValues(alpha: 0.25),
+                        selectedColor: AppTheme.primaryRed.withValues(alpha: 0.25),
                         backgroundColor: Colors.white.withValues(alpha: 0.05),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
                           side: BorderSide(
                             color: isSelected
-                                ? const Color(0xFF0A84FF).withValues(alpha: 0.5)
+                                ? AppTheme.primaryRed.withValues(alpha: 0.5)
                                 : Colors.white.withValues(alpha: 0.06),
                             width: 0.8,
                           ),
@@ -128,26 +146,72 @@ class LiveTvView extends StatelessWidget {
                 ),
               ),
 
-              // --- CHANNELS LIST ---
-              Expanded(
-                child: channels.isEmpty
-                    ? const Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.tv_off_rounded, size: 60, color: Colors.white24),
-                            SizedBox(height: 12),
-                            Text(
-                              'Nenhum canal encontrado nesta categoria',
-                              style: TextStyle(color: Colors.white70, fontSize: 16, fontWeight: FontWeight.bold),
-                            ),
-                            SizedBox(height: 6),
-                            Text(
-                              'Tente alterar os filtros de provedor ou categoria.',
-                              style: TextStyle(color: Colors.white38, fontSize: 13),
-                            ),
-                          ],
+              // --- SUB-HEADER STATUS & REFRESH BAR ---
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Row(
+                  children: [
+                    Text(
+                      '${channels.length} canais transmitindo agora',
+                      style: const TextStyle(
+                        color: Colors.white54,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const Spacer(),
+                    if (liveController.isRefreshing)
+                      const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppTheme.accentCyan,
                         ),
+                      )
+                    else
+                      InkWell(
+                        onTap: () => liveController.fetchChannelsFromWeb(forceRefresh: true),
+                        borderRadius: BorderRadius.circular(8),
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.refresh_rounded, size: 14, color: AppTheme.accentCyan),
+                              SizedBox(width: 4),
+                              Text(
+                                'Atualizar Conteúdo',
+                                style: TextStyle(
+                                  color: AppTheme.accentCyan,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+
+              // --- CHANNELS LIST WITH REFRESH INDICATOR ---
+              Expanded(
+                child: RefreshIndicator(
+                  color: AppTheme.primaryRed,
+                  backgroundColor: AppTheme.cardBackground,
+                  onRefresh: () => liveController.fetchChannelsFromWeb(forceRefresh: true),
+                  child: channels.isEmpty
+                    ? ListView(
+                        children: const [
+                          SizedBox(height: 120),
+                          AppEmptyState(
+                            icon: Icons.tv_off_rounded,
+                            title: 'Nenhum canal encontrado nesta categoria',
+                            message: 'Puxe para baixo ou clique em Atualizar para sincronizar.',
+                          ),
+                        ],
                       )
                     : ListView.builder(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -158,7 +222,21 @@ class LiveTvView extends StatelessWidget {
                           return Padding(
                             padding: const EdgeInsets.only(bottom: 10),
                             child: TvFocusable(
-                              onTap: () {
+                              onTap: () async {
+                                if (ch.provider == StreamProvider.plutoTv ||
+                                    PlutoWebsiteLauncher.isPlutoUrl(ch.streamUrl)) {
+                                  final opened = await PlutoWebsiteLauncher.openOfficialSite(
+                                    Navigator.of(context),
+                                    title: ch.name,
+                                    url: ch.streamUrl,
+                                  );
+                                  if (context.mounted && !opened) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(content: Text('A Pluto TV integrada não está disponível nesta plataforma.')),
+                                    );
+                                  }
+                                  return;
+                                }
                                 videoController.openLiveStream(
                                   title: ch.name,
                                   streamUrl: ch.streamUrl,
@@ -176,10 +254,6 @@ class LiveTvView extends StatelessWidget {
                                 decoration: BoxDecoration(
                                   color: AppTheme.cardBackground,
                                   borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(
-                                    color: Colors.white.withValues(alpha: 0.07),
-                                    width: 1,
-                                  ),
                                   boxShadow: [
                                     BoxShadow(
                                       color: Colors.black.withValues(alpha: 0.35),
@@ -207,18 +281,30 @@ class LiveTvView extends StatelessWidget {
                                             end: Alignment.bottomRight,
                                           ),
                                           borderRadius: BorderRadius.circular(12),
-                                          border: Border.all(
-                                            color: provColor.withValues(alpha: 0.45),
-                                            width: 1.2,
-                                          ),
                                         ),
-                                        child: Center(
-                                          child: Icon(
-                                            Icons.live_tv_rounded,
-                                            color: provColor,
-                                            size: 26,
-                                          ),
-                                        ),
+                                        child: ch.logoUrl != null && ch.logoUrl!.isNotEmpty
+                                            ? ClipRRect(
+                                                borderRadius: BorderRadius.circular(10),
+                                                child: Image.network(
+                                                  ch.logoUrl!,
+                                                  fit: BoxFit.contain,
+                                                  cacheWidth: 160,
+                                                  errorBuilder: (_, __, ___) => Center(
+                                                    child: Icon(
+                                                      Icons.live_tv_rounded,
+                                                      color: provColor,
+                                                      size: 26,
+                                                    ),
+                                                  ),
+                                                ),
+                                              )
+                                            : Center(
+                                                child: Icon(
+                                                  Icons.live_tv_rounded,
+                                                  color: provColor,
+                                                  size: 26,
+                                                ),
+                                              ),
                                       ),
                                       const SizedBox(width: 12),
 
@@ -282,11 +368,11 @@ class LiveTvView extends StatelessWidget {
                                         width: 34,
                                         height: 34,
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFF0A84FF),
+                                          color: AppTheme.primaryRed,
                                           shape: BoxShape.circle,
                                           boxShadow: [
                                             BoxShadow(
-                                              color: const Color(0xFF0A84FF).withValues(alpha: 0.3),
+                                              color: AppTheme.primaryRed.withValues(alpha: 0.3),
                                               blurRadius: 6,
                                               offset: const Offset(0, 2),
                                             ),
@@ -302,6 +388,7 @@ class LiveTvView extends StatelessWidget {
                           );
                         },
                       ),
+                ),
               ),
             ],
           ),
@@ -324,12 +411,12 @@ class LiveTvView extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
           color: isSelected
-              ? const Color(0xFF0A84FF).withValues(alpha: 0.22)
+              ? AppTheme.primaryRed.withValues(alpha: 0.22)
               : Colors.white.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: isSelected
-                ? const Color(0xFF0A84FF).withValues(alpha: 0.45)
+                ? AppTheme.primaryRed.withValues(alpha: 0.45)
                 : Colors.white.withValues(alpha: 0.06),
             width: 0.8,
           ),
@@ -338,7 +425,7 @@ class LiveTvView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 14, color: isSelected ? const Color(0xFF64B5F6) : AppTheme.textSecondary),
+              Icon(icon, size: 14, color: isSelected ? AppTheme.primaryRedLight : AppTheme.textSecondary),
               const SizedBox(width: 6),
             ],
             Text(
@@ -412,6 +499,9 @@ class LiveTvView extends StatelessWidget {
 
   Color _getProviderColor(StreamProvider provider) {
     switch (provider) {
+      case StreamProvider.openTv:
+        return const Color(0xFF00E676);
+      case StreamProvider.fastTv:
       case StreamProvider.plutoTv:
         return AppTheme.primaryRed;
       case StreamProvider.runtimeTv:

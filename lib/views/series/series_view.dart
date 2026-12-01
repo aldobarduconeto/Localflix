@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../controllers/media_library_controller.dart';
 import '../../controllers/video_player_controller_service.dart';
 import '../../widgets/media_card.dart';
+import '../../widgets/app_empty_state.dart';
+import '../library/import_media_view.dart';
 import 'series_detail_view.dart';
 
 class SeriesView extends StatelessWidget {
@@ -22,23 +24,25 @@ class SeriesView extends StatelessWidget {
         final seriesList = libraryController.filteredSeries;
 
         if (seriesList.isEmpty) {
-          return const Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.tv_outlined, size: 70, color: Colors.white24),
-                SizedBox(height: 16),
-                Text(
-                  'Nenhuma série cadastrada',
-                  style: TextStyle(fontSize: 18, color: Colors.white70, fontWeight: FontWeight.bold),
-                ),
-                SizedBox(height: 8),
-                Text(
-                  'Adicione episódios na aba de importação.',
-                  style: TextStyle(fontSize: 14, color: Colors.white38),
-                ),
-              ],
-            ),
+          final hasSeries = libraryController.series.isNotEmpty;
+          return AppEmptyState(
+            icon: Icons.tv_outlined,
+            title: hasSeries ? 'Nenhuma série corresponde à busca' : 'Nenhuma série cadastrada',
+            message: hasSeries
+                ? 'Tente outro termo para encontrar uma série.'
+                : 'Importe episódios para organizar sua biblioteca de séries.',
+            action: hasSeries
+                ? null
+                : ElevatedButton.icon(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ImportMediaView(libraryController: libraryController),
+                      ),
+                    ),
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text('Importar episódios'),
+                  ),
           );
         }
 

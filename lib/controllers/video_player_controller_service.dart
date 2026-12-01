@@ -1,16 +1,22 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:video_player/video_player.dart';
+import 'package:fvp/fvp.dart';
 import '../models/free_streaming_model.dart';
+import '../models/live_channel_model.dart';
 import '../models/media_type.dart';
 import '../models/playback_state_model.dart';
 import '../models/movie_model.dart';
 import '../models/series_model.dart';
 import '../models/video_resolution_model.dart';
 import '../models/continue_watching_model.dart';
+import '../services/hls_stream_resolver.dart';
+import '../services/pluto_website_launcher.dart';
 import 'continue_watching_controller.dart';
 import 'free_streaming_controller.dart';
 import 'media_library_controller.dart';
@@ -22,6 +28,13 @@ enum VideoFitMode {
   contain,
   cover,
   fill,
+}
+
+class _VideoPlaybackSource {
+  final String path;
+  final bool useCustomHeaders;
+
+  const _VideoPlaybackSource(this.path, {this.useCustomHeaders = true});
 }
 
 class VideoPlayerControllerService extends ChangeNotifier {
@@ -59,6 +72,11 @@ class VideoPlayerControllerService extends ChangeNotifier {
   bool _isSimulatedMode = false;
   DateTime? _playStartTime;
   int _lastSavedSecond = -1;
+  DateTime _lastUiUpdate = DateTime.fromMillisecondsSinceEpoch(0);
+  List<_VideoPlaybackSource> _playbackFallbackSources = const [];
+  int _nextPlaybackFallbackIndex = 0;
+  String? _lastPlaybackError;
+  bool _isRetryingPlayback = false;
 
   VideoPlayerControllerService({
     required this.libraryController,
@@ -96,7 +114,19 @@ class VideoPlayerControllerService extends ChangeNotifier {
   String? get currentStreamUrl => _currentStreamUrl;
   VideoResolution get currentResolution => _currentResolution;
   bool get isSwitchingResolution => _isSwitchingResolution;
-  bool get isStreaming => _currentStreamUrl != null || (_videoPlayerController?.dataSource.startsWith('http') ?? false);
+  bool get isStreaming =>
+      _currentStreamUrl != null || _isNetworkPath(_videoPlayerController?.dataSource ?? '');
+  bool get requiresPlutoWebsite =>
+      _currentFreeStreamingMedia?.provider == StreamProvider.plutoTv ||
+      PlutoWebsiteLauncher.isPlutoUrl(_currentStreamUrl);
+
+  bool _isNetworkPath(String path) {
+    final lowerPath = path.trim().toLowerCase();
+    return lowerPath.startsWith('http://') ||
+        lowerPath.startsWith('https://') ||
+        lowerPath.startsWith('rtsp://') ||
+        lowerPath.startsWith('rtmp://');
+  }
 
   void enterMiniPlayer() {
     _isMiniPlayer = true;
@@ -155,11 +185,14 @@ class VideoPlayerControllerService extends ChangeNotifier {
 
       final currentPos = _playbackState.position;
       final wasPlaying = _playbackState.isPlaying;
-      final targetUrl = resolution.applyToStreamUrl(_currentStreamUrl!);
 
       try {
-        await _initVideo(targetUrl, initialPosition: currentPos);
-        if (wasPlaying) {
+        await _initVideo(
+          _currentStreamUrl!,
+          initialPosition: _isLive ? Duration.zero : currentPos,
+          resolution: resolution,
+        );
+        if (wasPlaying && _playbackState.status != PlayerStatus.error) {
           await play();
         }
       } catch (e) {
@@ -188,8 +221,7 @@ class VideoPlayerControllerService extends ChangeNotifier {
     _currentSeries = null;
     _currentFreeStreamingMedia = null;
     _currentFreeStreamingEpisode = null;
-    _currentStreamUrl = null;
-    _currentResolution = VideoResolution.auto;
+    _currentStreamUrl = _isNetworkPath(movie.filePath) ? movie.filePath : null;
     _isLive = false;
     _liveTitle = null;
     _liveSubtitle = null;
@@ -203,8 +235,7 @@ class VideoPlayerControllerService extends ChangeNotifier {
     _currentEpisode = episode;
     _currentFreeStreamingMedia = null;
     _currentFreeStreamingEpisode = null;
-    _currentStreamUrl = null;
-    _currentResolution = VideoResolution.auto;
+    _currentStreamUrl = _isNetworkPath(episode.filePath) ? episode.filePath : null;
     _isLive = false;
     _liveTitle = null;
     _liveSubtitle = null;
@@ -223,7 +254,6 @@ class VideoPlayerControllerService extends ChangeNotifier {
     _currentFreeStreamingMedia = null;
     _currentFreeStreamingEpisode = null;
     _currentStreamUrl = streamUrl;
-    _currentResolution = VideoResolution.auto;
     _isLive = true;
     _liveTitle = title;
     _liveSubtitle = subtitle;
@@ -243,7 +273,6 @@ class VideoPlayerControllerService extends ChangeNotifier {
     _currentFreeStreamingEpisode = episode;
     final url = episode != null ? episode.streamUrl : media.streamUrl;
     _currentStreamUrl = url;
-    _currentResolution = VideoResolution.auto;
     _isLive = false;
     _liveTitle = episode != null ? '${media.title} - ${episode.title}' : media.title;
     _liveSubtitle = '${media.provider.displayName} • ${media.genre}';
@@ -295,74 +324,380 @@ class VideoPlayerControllerService extends ChangeNotifier {
 
     // 4. Fallback direto por URL ou caminho de arquivo salvo
     if (item.filePath != null && item.filePath!.isNotEmpty) {
-      await _initVideo(item.filePath!, initialPosition: item.position);
-    } else if (item.streamUrl != null && item.streamUrl!.isNotEmpty) {
+      _currentMovie = null;
+      _currentSeries = null;
+      _currentEpisode = null;
+      _currentFreeStreamingMedia = null;
+      _currentFreeStreamingEpisode = null;
+      _currentStreamUrl = _isNetworkPath(item.filePath!) ? item.filePath : null;
       _liveTitle = item.title;
       _liveSubtitle = item.subtitle;
+      _isLive = false;
+      await _initVideo(item.filePath!, initialPosition: item.position);
+    } else if (item.streamUrl != null && item.streamUrl!.isNotEmpty) {
+      _currentMovie = null;
+      _currentSeries = null;
+      _currentEpisode = null;
+      _currentFreeStreamingMedia = null;
+      _currentFreeStreamingEpisode = null;
+      _liveTitle = item.title;
+      _liveSubtitle = item.subtitle;
+      _currentStreamUrl = item.streamUrl;
+      _isLive = false;
       await _initVideo(item.streamUrl!, initialPosition: item.position);
     }
   }
 
-  Future<void> _initVideo(String path, {Duration initialPosition = Duration.zero}) async {
-    await disposeCurrent();
-    _playbackState = _playbackState.copyWith(status: PlayerStatus.loading, errorMessage: null);
-    notifyListeners();
+  Future<void> _initializeNetworkVideo(
+    Uri uri, {
+    required bool useCustomHeaders,
+  }) async {
+    // Browsers forbid custom User-Agent headers; send them only on native platforms.
+    final headers = kIsWeb || !useCustomHeaders
+        ? <String, String>{}
+        : <String, String>{
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+            'Accept': '*/*',
+          };
 
+    _videoPlayerController = VideoPlayerController.networkUrl(
+      uri,
+      httpHeaders: headers,
+      videoPlayerOptions: VideoPlayerOptions(mixWithOthers: false),
+    );
     try {
-      if (path.startsWith('http://') || path.startsWith('https://')) {
-        final headers = <String, String>{
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-          'Accept': '*/*',
-        };
+      await _videoPlayerController!.initialize();
+    } catch (firstError) {
+      if (headers.isEmpty) rethrow;
+      // Some platform backends or CDNs reject custom headers: retry without them.
+      try {
+        await _videoPlayerController!.dispose();
+      } catch (_) {}
+      _videoPlayerController = VideoPlayerController.networkUrl(
+        uri,
+        videoPlayerOptions: VideoPlayerOptions(mixWithOthers: false),
+      );
+      try {
+        await _videoPlayerController!.initialize();
+      } catch (_) {
+        rethrow;
+      }
+      debugPrint('Stream inicializado sem cabeçalhos customizados após fallback ($firstError).');
+    }
+  }
 
-        _videoPlayerController = VideoPlayerController.networkUrl(
-          Uri.parse(path),
-          httpHeaders: headers,
-          videoPlayerOptions: VideoPlayerOptions(mixWithOthers: false),
+  Future<void> _initVideo(
+    String path, {
+    Duration initialPosition = Duration.zero,
+    VideoResolution? resolution,
+  }) async {
+    if (_currentFreeStreamingMedia?.provider == StreamProvider.plutoTv ||
+        PlutoWebsiteLauncher.isPlutoUrl(path)) {
+      await disposeCurrent();
+      _playbackState = _playbackState.copyWith(
+        status: PlayerStatus.error,
+        isBuffering: false,
+        errorMessage: 'A Pluto TV deve ser reproduzida pelo site oficial.',
+      );
+      notifyListeners();
+      return;
+    }
+
+    final candidates = <_VideoPlaybackSource>[];
+    void addCandidate(String candidate) {
+      final trimmedCandidate = candidate.trim();
+      if (trimmedCandidate.isEmpty) return;
+
+      final isNetwork = _isNetworkPath(trimmedCandidate);
+      void addSource(bool useCustomHeaders) {
+        final exists = candidates.any(
+          (source) =>
+              source.path == trimmedCandidate &&
+              source.useCustomHeaders == useCustomHeaders,
         );
-      } else if (path.startsWith('assets/')) {
-        _videoPlayerController = VideoPlayerController.asset(path);
-      } else {
-        final file = File(path);
-        if (await file.exists()) {
-          _videoPlayerController = VideoPlayerController.file(file);
-        } else {
-          // File does not exist on disk, fallback to simulated mode
-          _enableSimulatedMode(initialPosition);
-          return;
+        if (!exists) {
+          candidates.add(
+            _VideoPlaybackSource(
+              trimmedCandidate,
+              useCustomHeaders: useCustomHeaders,
+            ),
+          );
         }
       }
 
-      await _videoPlayerController!.initialize();
+      addSource(true);
+      if (isNetwork && !kIsWeb) addSource(false);
+    }
+
+    void addCandidateAndFallbacks(String candidate) {
+      addCandidate(candidate);
+      final sanitizedCandidate = HlsStreamResolver.sanitizeStreamUrl(candidate.trim());
+      addCandidate(sanitizedCandidate);
+      if (sanitizedCandidate.startsWith('http://') ||
+          sanitizedCandidate.startsWith('https://')) {
+        for (final fallback in HlsStreamResolver.fallbackUrls(sanitizedCandidate)) {
+          addCandidate(fallback);
+        }
+      }
+    }
+
+    final trimmedPath = path.trim();
+    final isNetworkPath = _isNetworkPath(trimmedPath);
+    final requestedResolution = resolution ?? _currentResolution;
+    final streamPaths = isNetworkPath
+        ? await HlsStreamResolver.resolveVariantUrls(
+            trimmedPath,
+            requestedResolution,
+          )
+        : <String>[trimmedPath];
+
+    for (final streamPath in streamPaths) {
+      addCandidateAndFallbacks(streamPath);
+    }
+
+    _playbackFallbackSources = candidates;
+    _nextPlaybackFallbackIndex = 0;
+    _lastPlaybackError = null;
+    if (streamPaths.isEmpty && requestedResolution != VideoResolution.auto) {
+      _lastPlaybackError =
+          'Não foi possível confirmar uma variante HLS compatível com ${requestedResolution.label}; '
+          'reprodução interrompida para respeitar a seleção.';
+    }
+    await _tryRemainingPlaybackCandidates(initialPosition);
+  }
+
+  Future<void> _tryRemainingPlaybackCandidates(Duration initialPosition) async {
+    if (_isRetryingPlayback) return;
+    _isRetryingPlayback = true;
+    var started = false;
+
+    try {
+      while (_nextPlaybackFallbackIndex < _playbackFallbackSources.length) {
+        final candidate = _playbackFallbackSources[_nextPlaybackFallbackIndex++];
+        debugPrint(
+          'Tentativa ${_nextPlaybackFallbackIndex}/${_playbackFallbackSources.length} '
+          'para reproduzir vídeo: ${candidate.path}'
+          '${candidate.useCustomHeaders ? '' : ' (sem cabeçalhos customizados)'}',
+        );
+        started = await _initializeVideoAttempt(candidate, initialPosition: initialPosition);
+        final controller = _videoPlayerController;
+        if (started && controller != null && !controller.value.hasError) {
+          break;
+        }
+        if (controller?.value.hasError ?? false) {
+          _lastPlaybackError = controller!.value.errorDescription ?? _lastPlaybackError;
+        }
+        started = false;
+      }
+
+      if (!started) {
+        if (_playbackFallbackSources.isEmpty) {
+          await disposeCurrent();
+        }
+        _playbackState = _playbackState.copyWith(
+          status: PlayerStatus.error,
+          isBuffering: false,
+          errorMessage: _playbackFallbackSources.isEmpty
+              ? (_lastPlaybackError ?? 'Nenhuma fonte de reprodução disponível.')
+              : 'Falha na reprodução após tentar todas as alternativas disponíveis'
+                  '${_lastPlaybackError == null ? '.' : ': $_lastPlaybackError'}',
+        );
+        notifyListeners();
+      }
+    } finally {
+      _isRetryingPlayback = false;
+    }
+  }
+
+  Future<bool> _initializeVideoAttempt(
+    _VideoPlaybackSource source, {
+    Duration initialPosition = Duration.zero,
+  }) async {
+    await disposeCurrent();
+    _playbackState = _playbackState.copyWith(
+      status: PlayerStatus.loading,
+      isBuffering: true,
+      clearErrorMessage: true,
+    );
+    notifyListeners();
+
+    final trimmedPath = source.path.trim();
+    if (trimmedPath.isEmpty) {
+      _lastPlaybackError = 'Caminho de vídeo não fornecido.';
+      return false;
+    }
+
+    try {
+      final lower = trimmedPath.toLowerCase();
+      final isNetworkUrl = lower.startsWith('http://') ||
+          lower.startsWith('https://') ||
+          lower.startsWith('rtsp://') ||
+          lower.startsWith('rtmp://');
+
+      if (isNetworkUrl) {
+        await _initializeNetworkVideo(
+          Uri.parse(trimmedPath),
+          useCustomHeaders: source.useCustomHeaders,
+        );
+      } else if (trimmedPath.startsWith('assets/')) {
+        bool initialized = false;
+
+        // 1. Tentar diretamente pelo resolver do plugin de vídeo
+        try {
+          _videoPlayerController = VideoPlayerController.asset(trimmedPath);
+          await _videoPlayerController!.initialize();
+          initialized = true;
+          debugPrint('Asset inicializado diretamente via VideoPlayerController.asset: $trimmedPath');
+        } catch (assetErr) {
+          debugPrint('Falha ao abrir asset ($trimmedPath) diretamente: $assetErr. Tentando caminho local...');
+          try {
+            await _videoPlayerController?.dispose();
+          } catch (_) {}
+          _videoPlayerController = null;
+        }
+
+        // 2. Tentar caminhos físicos no sistema de arquivos local
+        if (!initialized) {
+          final candidatePaths = <String>[
+            trimmedPath,
+            p.join(Directory.current.path, trimmedPath),
+            if (!kIsWeb)
+              p.join(
+                p.dirname(Platform.resolvedExecutable),
+                'data',
+                'flutter_assets',
+                trimmedPath,
+              ),
+          ];
+
+          for (final cand in candidatePaths) {
+            try {
+              final candFile = File(cand);
+              if (await candFile.exists()) {
+                _videoPlayerController = VideoPlayerController.file(candFile);
+                await _videoPlayerController!.initialize();
+                initialized = true;
+                debugPrint('Asset inicializado com sucesso via arquivo local: $cand');
+                break;
+              }
+            } catch (candErr) {
+              debugPrint('Falha ao tentar candidato de asset ($cand): $candErr');
+              try {
+                await _videoPlayerController?.dispose();
+              } catch (_) {}
+              _videoPlayerController = null;
+            }
+          }
+        }
+
+        // 3. Fallback infalível: extrair bytes do rootBundle para cache temporário
+        if (!initialized && !kIsWeb) {
+          try {
+            final tempDir = await getTemporaryDirectory();
+            final safeFileName = p.basename(trimmedPath);
+            final cachedFile = File(p.join(tempDir.path, safeFileName));
+
+            if (!await cachedFile.exists() || (await cachedFile.length()) == 0) {
+              final byteData = await rootBundle.load(trimmedPath);
+              await cachedFile.writeAsBytes(
+                byteData.buffer.asUint8List(byteData.offsetInBytes, byteData.lengthInBytes),
+                flush: true,
+              );
+            }
+
+            _videoPlayerController = VideoPlayerController.file(cachedFile);
+            await _videoPlayerController!.initialize();
+            initialized = true;
+            debugPrint('Asset extraído do rootBundle para cache e inicializado com sucesso: ${cachedFile.path}');
+          } catch (cacheErr) {
+            debugPrint('Falha ao extrair asset para cache: $cacheErr');
+            try {
+              await _videoPlayerController?.dispose();
+            } catch (_) {}
+            _videoPlayerController = null;
+          }
+        }
+
+        if (!initialized) {
+          throw Exception('Não foi possível carregar o arquivo de asset: $trimmedPath');
+        }
+      } else if (!kIsWeb && trimmedPath.startsWith('content://')) {
+        _videoPlayerController = VideoPlayerController.contentUri(Uri.parse(trimmedPath));
+        await _videoPlayerController!.initialize();
+      } else if (kIsWeb) {
+        // Web has no file system access: local paths are treated as URLs (e.g. blob:, data:).
+        _videoPlayerController = VideoPlayerController.networkUrl(Uri.parse(trimmedPath));
+        await _videoPlayerController!.initialize();
+      } else {
+        final localPath = trimmedPath.startsWith('file://')
+            ? Uri.parse(trimmedPath).toFilePath()
+            : trimmedPath;
+        final file = File(localPath);
+        if (await file.exists()) {
+          _videoPlayerController = VideoPlayerController.file(file);
+          await _videoPlayerController!.initialize();
+        } else {
+          throw Exception('Arquivo local não encontrado no disco: $localPath');
+        }
+      }
       _isSimulatedMode = false;
 
-      // Add listener
-      _videoPlayerController!.addListener(_onVideoControllerUpdate);
+      // Posicionamento inicial
+      if (!_isLive &&
+          initialPosition > Duration.zero &&
+          _videoPlayerController!.value.duration > Duration.zero &&
+          initialPosition < _videoPlayerController!.value.duration) {
+        try {
+          await _videoPlayerController!.seekTo(initialPosition);
+        } on PlatformException catch (e) {
+          debugPrint('Não foi possível aplicar a posição inicial; iniciando do começo: $e');
+        }
+      }
 
-      if (initialPosition > Duration.zero && initialPosition < _videoPlayerController!.value.duration) {
-        await _videoPlayerController!.seekTo(initialPosition);
+      // Apply buffering only to network playback. Local files already read at
+      // storage speed and do not benefit from extra demux buffering.
+      if (!kIsWeb && _currentStreamUrl != null) {
+        try {
+          _videoPlayerController!.setBufferRange(
+            min: _isLive ? 200 : 300,
+            max: _isLive ? 5000 : 8000,
+            drop: false,
+          );
+        } catch (_) {}
       }
 
       await _videoPlayerController!.play();
+      _videoPlayerController!.addListener(_onVideoControllerUpdate);
       _playStartTime = DateTime.now();
-      _tryAutoLoadSubtitles(path);
+      _tryAutoLoadSubtitles(trimmedPath);
       _playbackState = _playbackState.copyWith(
         status: PlayerStatus.playing,
+        isBuffering: false,
         duration: _videoPlayerController!.value.duration,
         position: _videoPlayerController!.value.position,
-        errorMessage: null,
+        clearErrorMessage: true,
       );
+      return true;
     } catch (e) {
-      debugPrint('Falha ao inicializar player nativo ($e).');
-      try {
-        _videoPlayerController?.removeListener(_onVideoControllerUpdate);
-        _videoPlayerController?.dispose();
-      } catch (_) {}
+      debugPrint('Falha ao inicializar player de vídeo: $e');
+      _lastPlaybackError = e.toString();
+      final failedController = _videoPlayerController;
+      failedController?.removeListener(_onVideoControllerUpdate);
+      if (failedController != null) {
+        try {
+          await failedController.dispose();
+        } on PlatformException catch (disposeError) {
+          debugPrint('Falha ao liberar controller após erro de reprodução: $disposeError');
+        }
+      }
       _videoPlayerController = null;
+
       _playbackState = _playbackState.copyWith(
-        status: PlayerStatus.error,
-        errorMessage: 'Falha na reprodução: $e',
+        status: PlayerStatus.loading,
+        isBuffering: true,
+        clearErrorMessage: true,
       );
+      return false;
     } finally {
       notifyListeners();
       _resetHideControlsTimer();
@@ -370,28 +705,28 @@ class VideoPlayerControllerService extends ChangeNotifier {
   }
 
   Future<void> _tryAutoLoadSubtitles(String videoPath) async {
-    if (subtitleController == null) return;
+    if (kIsWeb || subtitleController == null) return;
+    final lower = videoPath.toLowerCase();
+    if (lower.startsWith('http://') ||
+        lower.startsWith('https://') ||
+        lower.startsWith('assets/') ||
+        lower.startsWith('data:') ||
+        lower.startsWith('blob:') ||
+        lower.startsWith('content://')) {
+      return;
+    }
     try {
-      final srtPath = '${p.withoutExtension(videoPath)}.srt';
-      final vttPath = '${p.withoutExtension(videoPath)}.vtt';
+      final localPath = videoPath.startsWith('file://')
+          ? Uri.parse(videoPath).toFilePath()
+          : videoPath;
+      final srtPath = '${p.withoutExtension(localPath)}.srt';
+      final vttPath = '${p.withoutExtension(localPath)}.vtt';
       if (await File(srtPath).exists()) {
         await subtitleController!.loadFromFile(srtPath);
       } else if (await File(vttPath).exists()) {
         await subtitleController!.loadFromFile(vttPath);
       }
     } catch (_) {}
-  }
-
-  void _enableSimulatedMode(Duration initialPosition) {
-    _isSimulatedMode = true;
-    const totalDuration = Duration(minutes: 45);
-    _playbackState = _playbackState.copyWith(
-      status: PlayerStatus.playing,
-      duration: totalDuration,
-      position: initialPosition > Duration.zero ? initialPosition : Duration.zero,
-      errorMessage: null,
-    );
-    _startSimulatedTimer();
   }
 
   void toggleScreenLock() {
@@ -405,56 +740,50 @@ class VideoPlayerControllerService extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _startSimulatedTimer() {
-    _simulatedTimer?.cancel();
-    _simulatedTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (_playbackState.isPlaying) {
-        final newPos = _playbackState.position + Duration(milliseconds: (1000 * _playbackState.playbackSpeed).toInt());
-        if (newPos >= _playbackState.duration) {
-          _playbackState = _playbackState.copyWith(
-            status: PlayerStatus.completed,
-            position: _playbackState.duration,
-          );
-          _simulatedTimer?.cancel();
-          _saveCurrentProgress();
-        } else {
-          _playbackState = _playbackState.copyWith(position: newPos);
-          subtitleController?.updatePosition(newPos);
-          if (newPos.inSeconds % 5 == 0) {
-            _saveCurrentProgress();
-          }
-        }
-        notifyListeners();
-      }
-    });
-  }
-
   void _onVideoControllerUpdate() {
     if (_videoPlayerController == null) return;
     final val = _videoPlayerController!.value;
 
     if (val.hasError) {
+      _lastPlaybackError = val.errorDescription ?? 'Erro ao processar stream de vídeo.';
+      if (_nextPlaybackFallbackIndex < _playbackFallbackSources.length) {
+        if (_isRetryingPlayback) return;
+        _playbackState = _playbackState.copyWith(
+          status: PlayerStatus.loading,
+          isBuffering: true,
+          clearErrorMessage: true,
+        );
+        notifyListeners();
+        unawaited(_tryRemainingPlaybackCandidates(val.position));
+        return;
+      }
+
       _playbackState = _playbackState.copyWith(
         status: PlayerStatus.error,
-        errorMessage: val.errorDescription ?? 'Erro ao processar stream de vídeo.',
+        isBuffering: false,
+        errorMessage: 'Falha na reprodução após tentar todas as alternativas disponíveis: '
+            '$_lastPlaybackError',
       );
       notifyListeners();
       return;
     }
 
     PlayerStatus status = _playbackState.status;
-    if (val.isBuffering) {
-      status = PlayerStatus.loading;
-    } else if (val.isPlaying) {
+    if (val.isPlaying) {
       status = PlayerStatus.playing;
-    } else if (val.position >= val.duration && val.duration > Duration.zero) {
+    } else if (!_isLive && val.duration > Duration.zero && val.position >= val.duration) {
       status = PlayerStatus.completed;
-    } else {
+    } else if (val.isBuffering && !_playbackState.isPlaying) {
+      status = PlayerStatus.loading;
+    } else if (!val.isPlaying && _playbackState.status != PlayerStatus.loading) {
       status = PlayerStatus.paused;
     }
 
+    final statusChanged = status != _playbackState.status;
+    final bufferingChanged = val.isBuffering != _playbackState.isBuffering;
     _playbackState = _playbackState.copyWith(
       status: status,
+      isBuffering: val.isBuffering,
       position: val.position,
       duration: val.duration,
     );
@@ -462,17 +791,23 @@ class VideoPlayerControllerService extends ChangeNotifier {
     // Update subtitles
     subtitleController?.updatePosition(val.position);
 
-    // Save progress periodically (once every 5 seconds)
+    // Persist less often during playback; pause/dispose still save immediately.
     final currentSec = val.position.inSeconds;
-    if (currentSec > 0 && currentSec % 5 == 0 && currentSec != _lastSavedSecond) {
+    if (currentSec >= 30 && currentSec - _lastSavedSecond >= 30) {
       _lastSavedSecond = currentSec;
       _saveCurrentProgress();
     }
 
-    notifyListeners();
+    final now = DateTime.now();
+    if (statusChanged ||
+        bufferingChanged ||
+        now.difference(_lastUiUpdate) >= const Duration(milliseconds: 200)) {
+      _lastUiUpdate = now;
+      notifyListeners();
+    }
   }
 
-  void _saveCurrentProgress() {
+  void _saveCurrentProgress({bool recordStats = false}) {
     if (_currentMovie != null) {
       libraryController.updateMovieProgress(
         _currentMovie!.id,
@@ -489,7 +824,7 @@ class VideoPlayerControllerService extends ChangeNotifier {
         position: _playbackState.position,
         duration: _playbackState.duration,
       );
-      if (_playStartTime != null) {
+      if (recordStats && _playStartTime != null) {
         final elapsed = DateTime.now().difference(_playStartTime!);
         statsController?.recordPlayback(
           mediaId: _currentMovie!.id,
@@ -498,7 +833,7 @@ class VideoPlayerControllerService extends ChangeNotifier {
           subtitle: _currentMovie!.genre,
           durationPlayed: elapsed,
         );
-        _playStartTime = DateTime.now();
+        _playStartTime = null;
       }
     } else if (_currentSeries != null && _currentEpisode != null) {
       libraryController.updateEpisodeProgress(
@@ -522,7 +857,7 @@ class VideoPlayerControllerService extends ChangeNotifier {
         position: _playbackState.position,
         duration: _playbackState.duration,
       );
-      if (_playStartTime != null) {
+      if (recordStats && _playStartTime != null) {
         final elapsed = DateTime.now().difference(_playStartTime!);
         statsController?.recordPlayback(
           mediaId: _currentEpisode!.id,
@@ -531,7 +866,7 @@ class VideoPlayerControllerService extends ChangeNotifier {
           subtitle: _currentEpisode!.title,
           durationPlayed: elapsed,
         );
-        _playStartTime = DateTime.now();
+        _playStartTime = null;
       }
     } else if (_currentFreeStreamingMedia != null) {
       continueWatchingController?.saveProgress(
@@ -559,9 +894,26 @@ class VideoPlayerControllerService extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    if (_videoPlayerController != null) {
-      await _videoPlayerController!.play();
-      _playbackState = _playbackState.copyWith(status: PlayerStatus.playing);
+    final controller = _videoPlayerController;
+    if (controller != null) {
+      if (_playbackState.status == PlayerStatus.completed) {
+        try {
+          await controller.seekTo(Duration.zero);
+        } on PlatformException catch (e) {
+          debugPrint('Não foi possível reiniciar o vídeo do começo: $e');
+        }
+      }
+      try {
+        await controller.play();
+        _playStartTime ??= DateTime.now();
+        _playbackState = _playbackState.copyWith(status: PlayerStatus.playing);
+      } on PlatformException catch (e) {
+        debugPrint('A plataforma não conseguiu iniciar a reprodução: $e');
+        _playbackState = _playbackState.copyWith(
+          status: PlayerStatus.error,
+          errorMessage: 'Falha ao iniciar a reprodução: $e',
+        );
+      }
       notifyListeners();
     }
   }
@@ -569,14 +921,14 @@ class VideoPlayerControllerService extends ChangeNotifier {
   Future<void> pause() async {
     if (_isSimulatedMode) {
       _playbackState = _playbackState.copyWith(status: PlayerStatus.paused);
-      _saveCurrentProgress();
+      _saveCurrentProgress(recordStats: true);
       notifyListeners();
       return;
     }
     if (_videoPlayerController != null) {
       await _videoPlayerController!.pause();
       _playbackState = _playbackState.copyWith(status: PlayerStatus.paused);
-      _saveCurrentProgress();
+      _saveCurrentProgress(recordStats: true);
       notifyListeners();
     }
   }
@@ -602,8 +954,8 @@ class VideoPlayerControllerService extends ChangeNotifier {
       return;
     }
     if (_videoPlayerController != null) {
-      await _videoPlayerController!.seekTo(position);
-      _playbackState = _playbackState.copyWith(position: position);
+      await _videoPlayerController!.seekTo(clamped);
+      _playbackState = _playbackState.copyWith(position: clamped);
       _saveCurrentProgress();
       notifyListeners();
     }
@@ -676,13 +1028,19 @@ class VideoPlayerControllerService extends ChangeNotifier {
   Future<void> disposeCurrent() async {
     _hideControlsTimer?.cancel();
     _simulatedTimer?.cancel();
-    _saveCurrentProgress();
+    _saveCurrentProgress(recordStats: true);
     _lastSavedSecond = -1;
 
     if (_videoPlayerController != null) {
-      _videoPlayerController!.removeListener(_onVideoControllerUpdate);
-      await _videoPlayerController!.dispose();
-      _videoPlayerController = null;
+      final controller = _videoPlayerController!;
+      controller.removeListener(_onVideoControllerUpdate);
+      try {
+        await controller.dispose();
+      } on PlatformException catch (e) {
+        debugPrint('Falha ao liberar controller de vídeo: $e');
+      } finally {
+        _videoPlayerController = null;
+      }
     }
 
     _playbackState = const PlaybackStateModel();

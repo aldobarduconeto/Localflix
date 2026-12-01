@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../controllers/watchlist_controller.dart';
 import '../../controllers/free_streaming_controller.dart';
 import '../../controllers/live_tv_controller.dart';
 import '../../controllers/media_library_controller.dart';
@@ -9,6 +10,7 @@ import '../../models/live_channel_model.dart';
 import '../../models/movie_model.dart';
 import '../../models/music_model.dart';
 import '../../models/series_model.dart';
+import '../../services/pluto_website_launcher.dart';
 import '../../utils/theme.dart';
 import '../player/local_video_player_view.dart';
 import '../streaming/free_streaming_detail_view.dart';
@@ -31,6 +33,7 @@ class UniversalSearchView extends StatefulWidget {
   final FreeStreamingController streamingController;
   final VideoPlayerControllerService videoController;
   final AudioPlayerControllerService audioController;
+  final WatchlistController watchlistController;
   final String initialQuery;
 
   const UniversalSearchView({
@@ -40,6 +43,7 @@ class UniversalSearchView extends StatefulWidget {
     required this.streamingController,
     required this.videoController,
     required this.audioController,
+    required this.watchlistController,
     this.initialQuery = '',
   });
 
@@ -50,6 +54,7 @@ class UniversalSearchView extends StatefulWidget {
     required FreeStreamingController streamingController,
     required VideoPlayerControllerService videoController,
     required AudioPlayerControllerService audioController,
+    required WatchlistController watchlistController,
     String initialQuery = '',
   }) {
     return showDialog(
@@ -61,6 +66,7 @@ class UniversalSearchView extends StatefulWidget {
         streamingController: streamingController,
         videoController: videoController,
         audioController: audioController,
+        watchlistController: watchlistController,
         initialQuery: initialQuery,
       ),
     );
@@ -374,7 +380,24 @@ class _UniversalSearchViewState extends State<UniversalSearchView> {
       title: Text(ch.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13)),
       subtitle: Text('${ch.provider.displayName} • ${ch.category}', style: const TextStyle(color: Colors.white54, fontSize: 11)),
       trailing: const Icon(Icons.play_circle_outline_rounded, color: Colors.redAccent, size: 26),
-      onTap: () {
+      onTap: () async {
+        if (ch.provider == StreamProvider.plutoTv ||
+            PlutoWebsiteLauncher.isPlutoUrl(ch.streamUrl)) {
+          final messenger = ScaffoldMessenger.of(context);
+          final navigator = Navigator.of(context, rootNavigator: true);
+          Navigator.pop(context);
+          final opened = await PlutoWebsiteLauncher.openOfficialSite(
+            navigator,
+            title: ch.name,
+            url: ch.streamUrl,
+          );
+          if (!opened) {
+            messenger.showSnackBar(
+              const SnackBar(content: Text('A Pluto TV integrada não está disponível nesta plataforma.')),
+            );
+          }
+          return;
+        }
         Navigator.pop(context);
         widget.videoController.openLiveStream(title: ch.name, streamUrl: ch.streamUrl, subtitle: ch.currentProgram);
         Navigator.push(
@@ -409,6 +432,7 @@ class _UniversalSearchViewState extends State<UniversalSearchView> {
             builder: (c) => FreeStreamingDetailView(
               item: st,
               streamingController: widget.streamingController,
+              watchlistController: widget.watchlistController,
               videoController: widget.videoController,
             ),
           ),

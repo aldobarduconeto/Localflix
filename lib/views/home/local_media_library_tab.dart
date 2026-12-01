@@ -64,11 +64,11 @@ class _LocalMediaLibraryTabState extends State<LocalMediaLibraryTab> with Single
             child: TabBar(
               controller: _tabController,
               indicator: BoxDecoration(
-                color: const Color(0xFF0A84FF),
+                color: AppTheme.primaryRed,
                 borderRadius: BorderRadius.circular(8),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF0A84FF).withValues(alpha: 0.3),
+                    color: AppTheme.primaryRed.withValues(alpha: 0.3),
                     blurRadius: 6,
                     offset: const Offset(0, 2),
                   ),

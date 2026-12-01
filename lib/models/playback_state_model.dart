@@ -21,6 +21,7 @@ class PlaybackStateModel {
   final double volume;
   final RepeatMode repeatMode;
   final bool isShuffleEnabled;
+  final bool isBuffering;
   final String? errorMessage;
 
   const PlaybackStateModel({
@@ -31,11 +32,12 @@ class PlaybackStateModel {
     this.volume = 1.0,
     this.repeatMode = RepeatMode.off,
     this.isShuffleEnabled = false,
+    this.isBuffering = false,
     this.errorMessage,
   });
 
   bool get isPlaying => status == PlayerStatus.playing;
-  bool get isLoading => status == PlayerStatus.loading;
+  bool get isLoading => status == PlayerStatus.loading || isBuffering;
 
   double get progress {
     if (duration.inMilliseconds == 0) return 0.0;
@@ -51,7 +53,9 @@ class PlaybackStateModel {
     double? volume,
     RepeatMode? repeatMode,
     bool? isShuffleEnabled,
+    bool? isBuffering,
     String? errorMessage,
+    bool clearErrorMessage = false,
   }) {
     return PlaybackStateModel(
       status: status ?? this.status,
@@ -61,7 +65,8 @@ class PlaybackStateModel {
       volume: volume ?? this.volume,
       repeatMode: repeatMode ?? this.repeatMode,
       isShuffleEnabled: isShuffleEnabled ?? this.isShuffleEnabled,
-      errorMessage: errorMessage ?? this.errorMessage,
+      isBuffering: isBuffering ?? this.isBuffering,
+      errorMessage: clearErrorMessage ? null : errorMessage ?? this.errorMessage,
     );
   }
 }

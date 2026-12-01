@@ -4,11 +4,14 @@ import 'package:http/http.dart' as http;
 import '../models/online_music_model.dart';
 
 class OnlineMusicController extends ChangeNotifier {
+  static final http.Client _sharedClient = http.Client();
+
   List<OnlinePlaylistModel> _curatedPlaylists = [];
   List<OnlineTrackModel> _searchResults = [];
   List<OnlinePlaylistModel> _searchedPlaylists = [];
   bool _isSearching = false;
   String _currentQuery = '';
+  int _searchSessionId = 0;
 
   List<OnlinePlaylistModel> get curatedPlaylists => List.unmodifiable(_curatedPlaylists);
   List<OnlineTrackModel> get searchResults => List.unmodifiable(_searchResults);
@@ -21,54 +24,70 @@ class OnlineMusicController extends ChangeNotifier {
   }
 
   Future<void> search(String query) async {
-    _currentQuery = query.trim();
+    final trimmed = query.trim();
+    if (_currentQuery == trimmed && _searchResults.isNotEmpty) return;
+    _currentQuery = trimmed;
+    final sessionId = ++_searchSessionId;
+
     if (_currentQuery.isEmpty) {
       _searchResults = [];
       _searchedPlaylists = [];
+      _isSearching = false;
       notifyListeners();
       return;
     }
 
+    // 1. Resposta IMEDIATA (0ms de latência) filtrando o catálogo local/curado
+    _filterOfflineCatalog(_currentQuery);
+    final q = _currentQuery.toLowerCase();
+    _searchedPlaylists = _curatedPlaylists.where((p) {
+      return p.title.toLowerCase().contains(q) ||
+          p.description.toLowerCase().contains(q) ||
+          p.tracks.any((t) => t.title.toLowerCase().contains(q) || t.artist.toLowerCase().contains(q));
+    }).toList();
     _isSearching = true;
     notifyListeners();
 
     try {
-      // 1. Try public search API
+      // 2. Busca assíncrona enriquecida na API com cancelamento de sessões antigas
       final uri = Uri.parse('https://api.deezer.com/search?q=${Uri.encodeComponent(_currentQuery)}&limit=30');
-      final response = await http.get(uri).timeout(const Duration(seconds: 4));
+      final response = await _sharedClient.get(
+        uri,
+        headers: {
+          'Accept': 'application/json',
+          'Accept-Encoding': 'gzip, deflate, br',
+          'Connection': 'keep-alive',
+        },
+      ).timeout(const Duration(seconds: 4));
+
+      // Se outra busca foi iniciada enquanto esta aguardava, descarta resultado desatualizado
+      if (sessionId != _searchSessionId) return;
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> data = jsonDecode(response.body);
         final List<dynamic> list = data['data'] ?? [];
-        _searchResults = list.map((json) {
-          return OnlineTrackModel(
-            id: json['id']?.toString() ?? '',
-            title: json['title'] as String? ?? 'Sem Título',
-            artist: (json['artist'] is Map) ? (json['artist']['name'] ?? 'Artista') : 'Artista',
-            album: (json['album'] is Map) ? (json['album']['title'] ?? '') : '',
-            coverUrl: (json['album'] is Map) ? (json['album']['cover_medium'] ?? '') : '',
-            streamUrl: json['preview'] as String? ?? '',
-            duration: Duration(seconds: json['duration'] is int ? json['duration'] as int : 30),
-            source: 'Spotify / Deezer Open API',
-          );
-        }).toList();
-      } else {
-        _filterOfflineCatalog(_currentQuery);
+        if (list.isNotEmpty && sessionId == _searchSessionId) {
+          _searchResults = list.map((json) {
+            return OnlineTrackModel(
+              id: json['id']?.toString() ?? '',
+              title: json['title'] as String? ?? 'Sem Título',
+              artist: (json['artist'] is Map) ? (json['artist']['name'] ?? 'Artista') : 'Artista',
+              album: (json['album'] is Map) ? (json['album']['title'] ?? '') : '',
+              coverUrl: (json['album'] is Map) ? (json['album']['cover_medium'] ?? '') : '',
+              streamUrl: json['preview'] as String? ?? '',
+              duration: Duration(seconds: json['duration'] is int ? json['duration'] as int : 30),
+              source: 'Spotify / Deezer Open API',
+            );
+          }).toList();
+        }
       }
-    } catch (e) {
-      debugPrint('Busca online falhou ($e). Filtrando catálogo preloaded.');
-      _filterOfflineCatalog(_currentQuery);
+    } catch (_) {
+      // Mantém os resultados offline já carregados com 0ms de latência
     } finally {
-      // Also filter playlists matching query
-      final q = _currentQuery.toLowerCase();
-      _searchedPlaylists = _curatedPlaylists.where((p) {
-        return p.title.toLowerCase().contains(q) ||
-            p.description.toLowerCase().contains(q) ||
-            p.tracks.any((t) => t.title.toLowerCase().contains(q) || t.artist.toLowerCase().contains(q));
-      }).toList();
-
-      _isSearching = false;
-      notifyListeners();
+      if (sessionId == _searchSessionId) {
+        _isSearching = false;
+        notifyListeners();
+      }
     }
   }
 

@@ -28,7 +28,6 @@ class ContinueWatchingCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppTheme.cardBackground,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.1), width: 1),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.45),
@@ -47,11 +46,13 @@ class ContinueWatchingCard extends StatelessWidget {
                 ? Image.network(
                     item.posterUrl!,
                     fit: BoxFit.cover,
+                    cacheWidth: 640,
                     errorBuilder: (_, __, ___) => _buildPlaceholder(),
                   )
                 : Image.file(
                     File(item.posterUrl!),
                     fit: BoxFit.cover,
+                    cacheWidth: 640,
                     errorBuilder: (_, __, ___) => _buildPlaceholder(),
                   ))
           else

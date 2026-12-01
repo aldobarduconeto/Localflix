@@ -71,7 +71,7 @@ class VideoQualitySheet extends StatelessWidget {
                         ),
                         SizedBox(height: 2),
                         Text(
-                          'Selecione a resolução desejada para o streaming',
+                          'Aplica quando a fonte oferece variantes HLS ou controles de qualidade próprios.',
                           style: TextStyle(color: Colors.white60, fontSize: 12),
                         ),
                       ],
@@ -134,10 +134,10 @@ class VideoQualitySheet extends StatelessWidget {
                               backgroundColor: const Color(0xFF22222E),
                               content: Row(
                                 children: [
-                                  const Icon(Icons.check_circle_outline, color: AppTheme.accentCyan, size: 20),
+                                  const Icon(Icons.info_outline, color: AppTheme.accentCyan, size: 20),
                                   const SizedBox(width: 10),
                                   Text(
-                                    'Qualidade ajustada para ${resolution.label}',
+                                    'Preferência ${resolution.label} selecionada',
                                     style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
                                   ),
                                 ],
